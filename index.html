@@ -4,6 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Live Multi-Device Site Check-In</title>
+    <!-- Preconnect to external CDNs for faster mobile handshake -->
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
+    <link rel="preconnect" href="https://unpkg.com" crossorigin>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -175,7 +179,7 @@
                     </h1>
                     <p class="text-xs text-amber-600 dark:text-amber-400 font-medium flex items-center gap-1.5">
                         <span id="syncStatusBadge" class="w-2 h-2 rounded-full bg-amber-500 inline-block animate-ping"></span>
-                        <span id="syncStatusText">Connecting Live Sync...</span>
+                        <span id="syncStatusText">Awaiting Sign-In...</span>
                     </p>
                 </div>
             </div>
@@ -398,7 +402,7 @@
                     <div id="dailyLogsControls" class="flex items-center gap-3">
                         <div class="flex items-center gap-2">
                             <label class="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase">Date / Fecha:</label>
-                            <input type="date" id="logDateFilter" onchange="renderDailyLogTable()" class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm font-mono rounded-xl px-3 py-1.5 focus:outline-none focus:border-amber-500">
+                            <input type="date" id="logDateFilter" onchange="subscribeDailyLogsForDate(this.value)" class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm font-mono rounded-xl px-3 py-1.5 focus:outline-none focus:border-amber-500">
                             <button onclick="setTodayDateFilter()" class="bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-900 dark:text-white text-xs font-bold px-3 py-1.5 rounded-xl transition">Today / Hoy</button>
                         </div>
                         <button onclick="printDailyMetricReport('signed')" class="bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 border border-slate-200 dark:border-slate-600 text-slate-900 dark:text-white px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
@@ -886,10 +890,20 @@
             signInWithCustomToken, 
             signInWithEmailAndPassword, 
             createUserWithEmailAndPassword, 
-            signOut,
-            onAuthStateChanged
+            signOut
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, doc, setDoc, getDoc, deleteDoc, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { 
+            getFirestore, 
+            collection, 
+            doc, 
+            setDoc, 
+            getDoc, 
+            deleteDoc, 
+            getDocs, 
+            onSnapshot, 
+            query, 
+            where 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyAuZpJ27iYOmfOA5S49ZMY4mxQHhyNMOF8",
@@ -929,10 +943,10 @@
         window.currentAppMode = 'daily';
         window.isWorkerOnlyMode = false;
         window.currentQrType = 'daily';
-        
         window.currentUserAccount = null;
 
-        let unsubRoster = null, unsubMuster = null, unsubOut = null, unsubDaily = null;
+        let unsubRoster = null, unsubMuster = null, unsubOut = null, unsubDaily = null, unsubUsers = null;
+        let currentLogDateFilter = null;
 
         let dailyCanvas, musterCanvas, dailyCtx, musterCtx;
         let dailyIsDrawing = false, musterIsDrawing = false;
@@ -995,11 +1009,21 @@
             return hour >= 3 && hour < 10;
         }
 
-        // SECURE FIREBASE LOGIN HANDLER (Unrestricted 24/7 for verified users)
+        // SECURE FIREBASE LOGIN HANDLER (Starts admin listeners only after verified sign-in)
         window.handleUserLogin = async function() {
             const emailInput = document.getElementById('loginEmailInput').value.trim().toLowerCase();
             const passwordInput = document.getElementById('loginPasswordInput').value.trim();
             const errEl = document.getElementById('loginError');
+            const btn = document.getElementById('loginSubmitBtn');
+
+            if (!emailInput || !passwordInput) {
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            const originalBtnHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.textContent = "SIGNING IN... / INICIANDO...";
 
             try {
                 const userCredential = await signInWithEmailAndPassword(auth, emailInput, passwordInput);
@@ -1015,21 +1039,34 @@
                         id: uid,
                         email: emailInput,
                         name: emailInput.split('@')[0],
-                        permissions: { dailyReports: true, musterAdmin: true, rosterEdit: emailInput === MAIN_ADMIN_EMAIL, musterReset: emailInput === MAIN_ADMIN_EMAIL }
+                        permissions: { 
+                            dailyReports: true, 
+                            musterAdmin: true, 
+                            rosterEdit: emailInput === MAIN_ADMIN_EMAIL, 
+                            musterReset: emailInput === MAIN_ADMIN_EMAIL 
+                        }
                     };
                 }
 
                 applyUserPermissions(window.currentUserAccount);
                 document.getElementById('startupLockModal').classList.add('hidden');
                 errEl.classList.add('hidden');
+
+                // Start live admin listeners only now that login is confirmed
+                startAdminListeners();
+
                 setTimeout(() => { resizeDailyCanvas(); resizeMusterCanvas(); }, 100);
             } catch (error) {
                 console.error("Login failed:", error);
                 errEl.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalBtnHtml;
             }
         };
 
         window.handleUserLogout = async function() {
+            stopAllListeners();
             try {
                 await signOut(auth);
             } catch(e) {}
@@ -1037,6 +1074,7 @@
             document.getElementById('loginEmailInput').value = '';
             document.getElementById('loginPasswordInput').value = '';
             document.getElementById('startupLockModal').classList.remove('hidden');
+            updateSyncBadge(false, "Signed Out");
             window.switchAppMode('daily');
         };
 
@@ -1186,8 +1224,8 @@
             initDailySignatureCanvas();
             initMusterSignatureCanvas();
             checkWorkerUrlMode();
-            initFirebaseSync();
             initDateDefaults();
+            initFirebaseSync();
             
             // REFRESH / CLOSE WINDOW RE-AUTHENTICATION GUARD
             initRefreshAuthGuard();
@@ -1199,9 +1237,7 @@
             window.addEventListener('resize', () => { resizeDailyCanvas(); resizeMusterCanvas(); });
         });
 
-        // REFRESH & WINDOW CLOSE SIGN-OUT GUARD: Requires re-login only on page refresh or browser close
         function initRefreshAuthGuard() {
-            // When user refreshes or closes the tab, ensure they must re-authenticate upon re-opening
             window.addEventListener('beforeunload', () => {
                 try {
                     signOut(auth);
@@ -1265,10 +1301,25 @@
             document.getElementById('currentDateDisplay').textContent = formatToMMDDYYYY(todayStr);
         }
 
+        window.setTodayDateFilter = function() {
+            const todayStr = getShiftDateStr();
+            document.getElementById('logDateFilter').value = todayStr;
+            window.subscribeDailyLogsForDate(todayStr);
+        };
+
+        // FAST INITIALIZATION: Hydrates local cache immediately; Worker Mode loads ONLY roster + today's check-ins
         async function initFirebaseSync() {
             if (window.isWorkerOnlyMode && !isWorkerTimeAllowed()) {
                 updateSyncBadge(false, "Worker Access Closed (3AM - 10AM Only)");
                 return;
+            }
+
+            // Instantly hydrate cached roster so worker search box works in 0ms
+            const cachedRoster = localStorage.getItem('cached_master_roster');
+            if (cachedRoster) {
+                try {
+                    window.masterRoster = sortRosterAlphabetically(JSON.parse(cachedRoster));
+                } catch (e) {}
             }
 
             try {
@@ -1278,74 +1329,127 @@
                     } else {
                         await signInAnonymously(auth);
                     }
-                }
 
-                updateSyncBadge(true, "Live Synced Across Devices");
-
-                unsubRoster = onSnapshot(collection(db, ...ROSTER_COLLECTION_PATH), (snapshot) => {
+                    // One-time fast fetch of master roster (no heavy WebSocket overhead)
+                    const rosterSnap = await getDocs(collection(db, ...ROSTER_COLLECTION_PATH));
                     const rosterData = [];
-                    snapshot.forEach(doc => { rosterData.push({ id: doc.id, ...doc.data() }); });
+                    rosterSnap.forEach(d => rosterData.push({ id: d.id, ...d.data() }));
                     window.masterRoster = sortRosterAlphabetically(rosterData);
-                    window.updateDashboardMetrics();
-                    window.renderAdminTables();
-                    window.renderDailyLogTable();
-                });
+                    localStorage.setItem('cached_master_roster', JSON.stringify(window.masterRoster));
 
-                unsubMuster = onSnapshot(collection(db, ...MUSTER_CHECKINS_PATH), (snapshot) => {
-                    const checkinData = [];
-                    snapshot.forEach(doc => { checkinData.push({ id: doc.id, ...doc.data() }); });
-                    window.checkedInRecords = checkinData;
-                    window.updateDashboardMetrics();
-                    window.renderAdminTables();
-                });
-
-                unsubOut = onSnapshot(collection(db, ...OUT_COLLECTION_PATH), (snapshot) => {
-                    const outData = [];
-                    snapshot.forEach(doc => { outData.push({ id: doc.id, ...doc.data() }); });
-                    window.outRecords = outData;
-                    window.updateDashboardMetrics();
-                    window.renderAdminTables();
-                });
-
-                unsubDaily = onSnapshot(collection(db, ...DAILY_LOGS_PATH), (snapshot) => {
-                    const dailyData = [];
-                    snapshot.forEach(doc => { dailyData.push({ id: doc.id, ...doc.data() }); });
-                    window.dailyLogRecords = dailyData;
-                    window.renderDailyLogTable();
-                    window.updateDashboardMetrics();
-                    window.renderAdminTables();
-                });
-
-                onSnapshot(collection(db, ...USERS_COLLECTION_PATH), async (snapshot) => {
-                    const users = [];
-                    snapshot.forEach(doc => { users.push({ id: doc.id, ...doc.data() }); });
-                    
-                    let adminAcc = users.find(u => u.email === MAIN_ADMIN_EMAIL);
-                    if (!adminAcc && auth.currentUser) {
-                        adminAcc = {
-                            id: 'usr_admin_main',
-                            name: 'Jason Warren',
-                            email: MAIN_ADMIN_EMAIL,
-                            permissions: { dailyReports: true, musterAdmin: true, rosterEdit: true, musterReset: true }
-                        };
-                        await setDoc(doc(db, ...USERS_COLLECTION_PATH, adminAcc.id), adminAcc);
-                        users.push(adminAcc);
+                    // Lightweight fetch of today's check-in records only (for duplicate badge check)
+                    const urlParams = new URLSearchParams(window.location.search);
+                    const typeParam = urlParams.get('type');
+                    if (typeParam === 'muster') {
+                        const musterSnap = await getDocs(collection(db, ...MUSTER_CHECKINS_PATH));
+                        const musterData = [];
+                        musterSnap.forEach(d => musterData.push({ id: d.id, ...d.data() }));
+                        window.checkedInRecords = musterData;
+                    } else {
+                        const todayStr = getShiftDateStr();
+                        const todayQ = query(collection(db, ...DAILY_LOGS_PATH), where("dateStr", "==", todayStr));
+                        const todaySnap = await getDocs(todayQ);
+                        const todayLogs = [];
+                        todaySnap.forEach(d => todayLogs.push({ id: d.id, ...d.data() }));
+                        window.dailyLogRecords = todayLogs;
                     }
 
-                    window.userAccounts = users;
-                    window.renderUserAccountsTable();
-                });
-
+                    updateSyncBadge(true, "Ready to Sign In");
+                }
             } catch (err) {
                 updateSyncBadge(false, "Offline / Local Mode");
             }
         }
 
-        function stopWorkerListeners() {
+        // ADMIN REALTIME LISTENERS: Started only after authenticated admin login
+        function startAdminListeners() {
+            updateSyncBadge(true, "Live Synced Across Devices");
+
+            unsubRoster = onSnapshot(collection(db, ...ROSTER_COLLECTION_PATH), (snapshot) => {
+                const rosterData = [];
+                snapshot.forEach(d => { rosterData.push({ id: d.id, ...d.data() }); });
+                window.masterRoster = sortRosterAlphabetically(rosterData);
+                localStorage.setItem('cached_master_roster', JSON.stringify(window.masterRoster));
+                window.updateDashboardMetrics();
+                window.renderAdminTables();
+                window.renderDailyLogTable();
+            });
+
+            unsubMuster = onSnapshot(collection(db, ...MUSTER_CHECKINS_PATH), (snapshot) => {
+                const checkinData = [];
+                snapshot.forEach(d => { checkinData.push({ id: d.id, ...d.data() }); });
+                window.checkedInRecords = checkinData;
+                window.updateDashboardMetrics();
+                window.renderAdminTables();
+            });
+
+            unsubOut = onSnapshot(collection(db, ...OUT_COLLECTION_PATH), (snapshot) => {
+                const outData = [];
+                snapshot.forEach(d => { outData.push({ id: d.id, ...d.data() }); });
+                window.outRecords = outData;
+                window.updateDashboardMetrics();
+                window.renderAdminTables();
+            });
+
+            // Query only the active date's daily logs instead of downloading the entire historical archive
+            const activeDate = document.getElementById('logDateFilter').value || getShiftDateStr();
+            window.subscribeDailyLogsForDate(activeDate);
+
+            unsubUsers = onSnapshot(collection(db, ...USERS_COLLECTION_PATH), async (snapshot) => {
+                const users = [];
+                snapshot.forEach(d => { users.push({ id: d.id, ...d.data() }); });
+                
+                let adminAcc = users.find(u => u.email === MAIN_ADMIN_EMAIL);
+                if (!adminAcc && auth.currentUser) {
+                    adminAcc = {
+                        id: 'usr_admin_main',
+                        name: 'Jason Warren',
+                        email: MAIN_ADMIN_EMAIL,
+                        permissions: { dailyReports: true, musterAdmin: true, rosterEdit: true, musterReset: true }
+                    };
+                    await setDoc(doc(db, ...USERS_COLLECTION_PATH, adminAcc.id), adminAcc);
+                    users.push(adminAcc);
+                }
+
+                window.userAccounts = users;
+                window.renderUserAccountsTable();
+            });
+        }
+
+        window.subscribeDailyLogsForDate = function(dateStr) {
+            if (!dateStr) return;
+            if (currentLogDateFilter === dateStr && unsubDaily) {
+                window.renderDailyLogTable();
+                return;
+            }
+            currentLogDateFilter = dateStr;
+            if (unsubDaily) {
+                unsubDaily();
+                unsubDaily = null;
+            }
+
+            const q = query(collection(db, ...DAILY_LOGS_PATH), where("dateStr", "==", dateStr));
+            unsubDaily = onSnapshot(q, (snapshot) => {
+                const dailyData = [];
+                snapshot.forEach(d => { dailyData.push({ id: d.id, ...d.data() }); });
+                window.dailyLogRecords = dailyData;
+                window.renderDailyLogTable();
+                window.updateDashboardMetrics();
+                window.renderAdminTables();
+            });
+        };
+
+        function stopAllListeners() {
             if (unsubRoster) { unsubRoster(); unsubRoster = null; }
             if (unsubMuster) { unsubMuster(); unsubMuster = null; }
             if (unsubOut) { unsubOut(); unsubOut = null; }
             if (unsubDaily) { unsubDaily(); unsubDaily = null; }
+            if (unsubUsers) { unsubUsers(); unsubUsers = null; }
+            currentLogDateFilter = null;
+        }
+
+        function stopWorkerListeners() {
+            stopAllListeners();
             updateSyncBadge(false, "Check-In Completed & Locked");
         }
 
@@ -1366,6 +1470,32 @@
                 }
                 statusText.textContent = text;
             }
+        }
+
+        // Compress signature canvas to a lightweight 240x80 PNG for fast Firestore writes and fast mobile printing
+        function getCompressedSignature(sourceCanvas) {
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = 240;
+            tempCanvas.height = 80;
+            const tCtx = tempCanvas.getContext('2d');
+            tCtx.drawImage(sourceCanvas, 0, 0, 240, 80);
+            return tempCanvas.toDataURL('image/png');
+        }
+
+        // Decode all injected signature images before invoking mobile print preview so dialog opens immediately
+        async function triggerFastMobilePrint() {
+            const printContainer = document.querySelector('.print-only');
+            const images = Array.from(printContainer.querySelectorAll('img'));
+
+            await Promise.all(
+                images.map(img => img.decode ? img.decode().catch(() => {}) : Promise.resolve())
+            );
+
+            requestAnimationFrame(() => {
+                setTimeout(() => {
+                    window.print();
+                }, 40);
+            });
         }
 
         window.dbSaveMusterCheckIn = async function(record) {
@@ -1396,6 +1526,7 @@
             if (!window.currentUserAccount?.permissions?.rosterEdit) return alert('No permission to modify roster.');
             window.masterRoster.push(person);
             sortRosterAlphabetically(window.masterRoster);
+            localStorage.setItem('cached_master_roster', JSON.stringify(window.masterRoster));
             window.updateDashboardMetrics();
             window.renderAdminTables();
             window.renderDailyLogTable();
@@ -1409,6 +1540,7 @@
             if (index !== -1) {
                 window.masterRoster[index] = person;
                 sortRosterAlphabetically(window.masterRoster);
+                localStorage.setItem('cached_master_roster', JSON.stringify(window.masterRoster));
                 window.updateDashboardMetrics();
                 window.renderAdminTables();
                 window.renderDailyLogTable();
@@ -1420,6 +1552,7 @@
         window.dbRemovePerson = async function(id) {
             if (!window.currentUserAccount?.permissions?.rosterEdit) return alert('No permission to modify roster.');
             window.masterRoster = window.masterRoster.filter(p => p.id !== id);
+            localStorage.setItem('cached_master_roster', JSON.stringify(window.masterRoster));
             window.updateDashboardMetrics();
             window.renderAdminTables();
             window.renderDailyLogTable();
@@ -1480,6 +1613,12 @@
                 if (modeMusterBtn) modeMusterBtn.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-red-600 text-white shadow-md";
                 if (headerTitle) headerTitle.innerHTML = 'EMERGENCY MUSTER <span class="text-xs font-normal text-slate-400">/ REGISTRO EMERGENCIA</span>';
                 if (headerIcon) headerIcon.className = "bg-red-600 text-white p-2.5 rounded-xl flex items-center justify-center shadow-lg shadow-red-900/30";
+                // Ensure today's logs are active for Muster expected count
+                const todayStr = getShiftDateStr();
+                if (currentLogDateFilter !== todayStr) {
+                    document.getElementById('logDateFilter').value = todayStr;
+                    window.subscribeDailyLogsForDate(todayStr);
+                }
                 setTimeout(resizeMusterCanvas, 50);
             } else if (mode === 'userAdmin' && window.currentUserAccount && window.currentUserAccount.email === MAIN_ADMIN_EMAIL) {
                 userAdminWrapper.classList.remove('hidden');
@@ -1676,8 +1815,7 @@
 
             const todayDateStr = getShiftDateStr();
             const signedTodaySet = new Set(window.dailyLogRecords.filter(r => r.dateStr === todayDateStr).map(r => r.personId));
-            const sortedRoster = sortRosterAlphabetically([...window.masterRoster]);
-            const matches = sortedRoster.filter(p => p.name.toLowerCase().includes(input));
+            const matches = window.masterRoster.filter(p => p.name.toLowerCase().includes(input));
             
             if (matches.length === 0) {
                 listContainer.innerHTML = `<div class="p-4 text-center text-xs text-slate-500">No personnel found / No se encontraron personas</div>`;
@@ -1728,7 +1866,7 @@
             if (!window.dailySelectedPerson) { alert('Please select your name / Por favor seleccione su nombre.'); return; }
             if (!dailyHasSignature) { alert('Digital signature is required / Firma requerida.'); return; }
 
-            const signatureImg = dailyCanvas.toDataURL('image/png');
+            const signatureImg = getCompressedSignature(dailyCanvas);
             const now = new Date();
             const dateStr = getShiftDateStr(now);
             const timestamp = formatTimestampToMMDDYYYYTime(now);
@@ -1760,6 +1898,9 @@
             const dateTitle = document.getElementById('activeLogDateTitle');
             if (dateTitle) dateTitle.textContent = formatToMMDDYYYY(dateFilter);
             const filtered = sortRosterAlphabetically([...window.dailyLogRecords.filter(r => r.dateStr === dateFilter)]);
+
+            const countBadge = document.getElementById('dailyLogCount');
+            if (countBadge) countBadge.textContent = filtered.length;
 
             const totalRoster = window.masterRoster.length;
             const checkedInCount = filtered.length;
@@ -1825,8 +1966,7 @@
             document.getElementById('dailyRosterTotalCount').textContent = window.masterRoster.length;
             
             const searchQuery = (document.getElementById('dailyRosterSearchInput')?.value || '').toLowerCase().trim();
-            const sortedRoster = sortRosterAlphabetically([...window.masterRoster]);
-            const filteredRoster = sortedRoster.filter(p => p.name.toLowerCase().includes(searchQuery));
+            const filteredRoster = window.masterRoster.filter(p => p.name.toLowerCase().includes(searchQuery));
 
             if (filteredRoster.length === 0) { 
                 container.innerHTML = `<div class="p-4 text-center text-xs text-slate-500">No personnel match search.</div>`; 
@@ -1902,8 +2042,7 @@
             if (!input) { listContainer.classList.add('hidden'); return; }
 
             const checkedSet = new Set(window.checkedInRecords.map(c => c.id));
-            const sortedRoster = sortRosterAlphabetically([...window.masterRoster]);
-            const matches = sortedRoster.filter(p => p.name.toLowerCase().includes(input));
+            const matches = window.masterRoster.filter(p => p.name.toLowerCase().includes(input));
             
             if (matches.length === 0) {
                 listContainer.innerHTML = `<div class="p-4 text-center text-xs text-slate-500">No personnel found / No se encontraron personas</div>`;
@@ -1953,7 +2092,7 @@
             if (!window.musterSelectedPerson) { alert('Please select your name / Por favor seleccione su nombre.'); return; }
             if (!musterHasSignature) { alert('Digital signature is required / Firma requerida.'); return; }
 
-            const signatureImg = musterCanvas.toDataURL('image/png');
+            const signatureImg = getCompressedSignature(musterCanvas);
             const now = new Date();
             const timestamp = formatTimestampToMMDDYYYYTime(now);
 
@@ -2035,8 +2174,7 @@
             const missingSearch = (document.getElementById('missingSearchInput')?.value || '').toLowerCase();
             const checkedSearch = (document.getElementById('checkedSearchInput')?.value || '').toLowerCase();
 
-            const sortedRoster = sortRosterAlphabetically([...window.masterRoster]);
-            const missingList = sortedRoster.filter(p => signedTodayIds.has(p.id) && !checkedIds.has(p.id) && !outIds.has(p.id) && p.name.toLowerCase().includes(missingSearch));
+            const missingList = window.masterRoster.filter(p => signedTodayIds.has(p.id) && !checkedIds.has(p.id) && !outIds.has(p.id) && p.name.toLowerCase().includes(missingSearch));
 
             if (missingList.length === 0) {
                 missingBody.innerHTML = `<tr><td colspan="3" class="p-6 text-center text-slate-500">No missing personnel.</td></tr>`;
@@ -2070,7 +2208,7 @@
                 }
             }
 
-            const outFiltered = sortedRoster.filter(p => !signedTodayIds.has(p.id) || outIds.has(p.id));
+            const outFiltered = window.masterRoster.filter(p => !signedTodayIds.has(p.id) || outIds.has(p.id));
             const outBody = document.getElementById('outTableBody');
             if (outBody) {
                 if (outFiltered.length === 0) {
@@ -2114,7 +2252,7 @@
         window.printDailyMetricReport = function(category) {
             const dateFilter = document.getElementById('logDateFilter').value;
             const dateStr = formatToMMDDYYYY(dateFilter);
-            const sortedRoster = sortRosterAlphabetically([...window.masterRoster]);
+            const sortedRoster = window.masterRoster;
             const signedList = sortRosterAlphabetically([...window.dailyLogRecords.filter(r => r.dateStr === dateFilter)]);
             const signedIds = new Set(signedList.map(r => r.personId));
             const missingList = sortedRoster.filter(p => !signedIds.has(p.id));
@@ -2203,7 +2341,7 @@
                 }).join('');
             }
 
-            window.print();
+            triggerFastMobilePrint();
         };
 
         window.printMusterMetricReport = function(category) {
@@ -2213,7 +2351,7 @@
             const outIds = new Set(window.outRecords.map(o => o.id));
             const checkedSet = new Set(window.checkedInRecords.map(c => c.id));
 
-            const sortedRoster = sortRosterAlphabetically([...window.masterRoster]);
+            const sortedRoster = window.masterRoster;
             const expectedList = sortedRoster.filter(p => signedTodayIds.has(p.id) && !outIds.has(p.id));
             const checkedList = sortRosterAlphabetically([...window.checkedInRecords]);
             const missingList = expectedList.filter(p => !checkedSet.has(p.id));
@@ -2306,7 +2444,7 @@
                 }).join('');
             }
 
-            window.print();
+            triggerFastMobilePrint();
         };
 
         window.confirmResetMusterSession = async function() {
