@@ -68,7 +68,12 @@
                 size: letter portrait;
                 margin: 0.3in;
             }
-            .no-print, header, main, footer, #startupLockModal, #dailySuccessOverlay, #musterSuccessOverlay, #qrModal { 
+            * {
+                font-family: Arial, Helvetica, sans-serif !important;
+                transition: none !important;
+                animation: none !important;
+            }
+            .no-print, header, main, footer, #startupLockModal, #dailySuccessOverlay, #musterSuccessOverlay, #qrModal, #workerTimeLockModal { 
                 display: none !important; 
             }
             .print-only { 
@@ -399,12 +404,16 @@
                         </button>
                     </div>
 
-                    <div id="dailyLogsControls" class="flex items-center gap-3">
+                    <div id="dailyLogsControls" class="flex flex-wrap items-center gap-3">
                         <div class="flex items-center gap-2">
                             <label class="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase">Date / Fecha:</label>
                             <input type="date" id="logDateFilter" onchange="subscribeDailyLogsForDate(this.value)" class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm font-mono rounded-xl px-3 py-1.5 focus:outline-none focus:border-amber-500">
                             <button onclick="setTodayDateFilter()" class="bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-900 dark:text-white text-xs font-bold px-3 py-1.5 rounded-xl transition">Today / Hoy</button>
                         </div>
+                        <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer" title="Include signature images in printed reports (slower on mobile)">
+                            <input type="checkbox" id="printIncludeSignatures" class="rounded accent-amber-500">
+                            <span>Print Signatures</span>
+                        </label>
                         <button onclick="printDailyMetricReport('signed')" class="bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 border border-slate-200 dark:border-slate-600 text-slate-900 dark:text-white px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
                             <i data-lucide="printer" class="w-4 h-4 text-cyan-600 dark:text-cyan-400"></i> <span>Print / Imprimir</span>
                         </button>
@@ -413,8 +422,34 @@
 
                 <!-- Daily Signed-In Table Sub-View -->
                 <div id="dailyAdminLogsContainer" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl overflow-hidden shadow-sm flex-1 flex flex-col">
-                    <div class="bg-slate-50 dark:bg-slate-950 px-6 py-3 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center">
-                        <h3 class="font-bold text-slate-900 dark:text-white text-sm">Signed-In Personnel for <span id="activeLogDateTitle" class="text-amber-600 dark:text-amber-400">---</span> (<span id="dailyLogCount">0</span>)</h3>
+                    <div class="bg-slate-50 dark:bg-slate-950 px-4 sm:px-6 py-3.5 border-b border-slate-200 dark:border-slate-700 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                        <h3 class="font-bold text-slate-900 dark:text-white text-sm shrink-0">
+                            Personnel Log for <span id="activeLogDateTitle" class="text-amber-600 dark:text-amber-400">---</span> (<span id="dailyLogCount">0</span>)
+                        </h3>
+
+                        <!-- Search, Filter & Sort Controls for Daily Log -->
+                        <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+                            <div class="relative flex-1 sm:w-56">
+                                <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400"></i>
+                                <input type="text" id="dailyLogSearchInput" oninput="renderDailyLogTable()" placeholder="Search name / Buscar..."
+                                    class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl pl-8 pr-3 py-1.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-amber-500">
+                            </div>
+
+                            <select id="dailyLogStatusFilter" onchange="renderDailyLogTable()"
+                                class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:border-amber-500">
+                                <option value="signed">Filter: Signed In Only</option>
+                                <option value="missing">Filter: Not Signed In</option>
+                                <option value="all">Filter: All Roster</option>
+                            </select>
+
+                            <select id="dailyLogSortSelect" onchange="renderDailyLogTable()"
+                                class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:border-amber-500">
+                                <option value="name_asc">Sort: Name (A &rarr; Z)</option>
+                                <option value="name_desc">Sort: Name (Z &rarr; A)</option>
+                                <option value="time_asc">Sort: Time (Earliest First)</option>
+                                <option value="time_desc">Sort: Time (Latest First)</option>
+                            </select>
+                        </div>
                     </div>
                     <div class="overflow-x-auto flex-1">
                         <table class="w-full text-left border-collapse">
@@ -423,7 +458,7 @@
                                     <th class="p-3.5">#</th>
                                     <th class="p-3.5">Full Name / Nombre Completo</th>
                                     <th class="p-3.5">Exact Timestamp / Hora Exacta</th>
-                                    <th class="p-3.5">Signature / Firma</th>
+                                    <th class="p-3.5">Signature / Status</th>
                                     <th class="p-3.5 text-right">Action / Acción</th>
                                 </tr>
                             </thead>
@@ -623,7 +658,7 @@
 
                 <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm overflow-hidden flex-1 flex flex-col">
                     <div class="bg-slate-50 dark:bg-slate-950 p-4 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3">
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
                             <button id="adminTabMissingBtn" onclick="switchAdminSubTab('missing')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 text-slate-950 flex items-center gap-2 transition">
                                 <i data-lucide="alert-circle" class="w-4 h-4"></i> <span>Missing / Faltantes</span> (<span id="badgeMissingCount">0</span>)
                             </button>
@@ -635,7 +670,7 @@
                             </button>
                         </div>
 
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
                             <button onclick="printMusterMetricReport('turnout')" class="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-200 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
                                 <i data-lucide="printer" class="w-4 h-4 text-cyan-600 dark:text-cyan-400"></i> <span>Print Muster / Imprimir</span>
                             </button>
@@ -671,10 +706,20 @@
                     </div>
 
                     <div id="subTabChecked" class="hidden p-4 sm:p-6 flex-1 flex flex-col space-y-4">
-                        <div class="relative">
-                            <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"></i>
-                            <input type="text" id="checkedSearchInput" oninput="renderAdminTables()" placeholder="Filter checked-in roster..."
-                                class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-amber-500">
+                        <!-- Search & Sort Controls for Muster Checked-In Roster -->
+                        <div class="flex flex-col sm:flex-row gap-3">
+                            <div class="relative flex-1">
+                                <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"></i>
+                                <input type="text" id="checkedSearchInput" oninput="renderAdminTables()" placeholder="Search checked-in personnel / Buscar contabilizados..."
+                                    class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-amber-500">
+                            </div>
+                            <select id="checkedSortSelect" onchange="renderAdminTables()"
+                                class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 focus:outline-none focus:border-amber-500">
+                                <option value="name_asc">Sort: Name (A &rarr; Z)</option>
+                                <option value="name_desc">Sort: Name (Z &rarr; A)</option>
+                                <option value="time_asc">Sort: Check-In (Earliest First)</option>
+                                <option value="time_desc">Sort: Check-In (Latest First)</option>
+                            </select>
                         </div>
 
                         <div class="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden bg-slate-50/50 dark:bg-slate-900/60 flex-1">
@@ -696,6 +741,12 @@
                     </div>
 
                     <div id="subTabOut" class="hidden p-4 sm:p-6 flex-1 flex flex-col space-y-4">
+                        <div class="relative">
+                            <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"></i>
+                            <input type="text" id="outSearchInput" oninput="renderAdminTables()" placeholder="Filter absent / not signed in personnel..."
+                                class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-amber-500">
+                        </div>
+
                         <div class="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden bg-slate-50/50 dark:bg-slate-900/60 flex-1">
                             <div class="overflow-x-auto">
                                 <table class="w-full text-left border-collapse">
@@ -838,9 +889,6 @@
         <div>
             <div class="border-b border-black pb-2 mb-3 flex justify-between items-center">
                 <div>
-                    <div style="margin-bottom: 6px;">
-                        <img src="assets/logo-transparent-background.png" alt="Plateau Excavation Logo" style="height: 28px; width: auto; display: block;">
-                    </div>
                     <h1 id="printReportTitle" class="text-lg font-black tracking-tight uppercase">SITE REPORT</h1>
                     <p class="text-xs font-semibold">Generated: <span id="printTimestamp"></span></p>
                 </div>
@@ -1000,6 +1048,14 @@
             const yyyy = dateObj.getFullYear();
             const timeStr = dateObj.toLocaleTimeString('en-US', { hour12: true, hour: '2-digit', minute: '2-digit' });
             return `${mm}/${dd}/${yyyy} ${timeStr}`;
+        }
+
+        // Parse "MM/DD/YYYY HH:MM AM/PM" safely for chronological sorting
+        function parseRecordTimestamp(ts) {
+            if (!ts) return 0;
+            const parsed = Date.parse(ts);
+            if (!isNaN(parsed)) return parsed;
+            return 0;
         }
 
         // WORKER TIME-BASED ACCESS GATE (Allowed: 3:00 AM to 10:00 AM for anonymous/worker mode)
@@ -1226,6 +1282,13 @@
             checkWorkerUrlMode();
             initDateDefaults();
             initFirebaseSync();
+
+            // Enable "Print Signatures" by default on desktop screens; keep off by default on mobile for instant print dialog
+            const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth < 768;
+            const printSigCheckbox = document.getElementById('printIncludeSignatures');
+            if (printSigCheckbox) {
+                printSigCheckbox.checked = !isMobile;
+            }
             
             // REFRESH / CLOSE WINDOW RE-AUTHENTICATION GUARD
             initRefreshAuthGuard();
@@ -1457,6 +1520,32 @@
             return roster.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
         }
 
+        function sortRecordsByMode(list, sortMode) {
+            const copy = [...list];
+            if (sortMode === 'name_desc') {
+                return copy.sort((a, b) => b.name.localeCompare(a.name, undefined, { sensitivity: 'base' }));
+            } else if (sortMode === 'time_asc') {
+                return copy.sort((a, b) => {
+                    const tA = parseRecordTimestamp(a.timestamp);
+                    const tB = parseRecordTimestamp(b.timestamp);
+                    if (tA === 0 && tB === 0) return a.name.localeCompare(b.name);
+                    if (tA === 0) return 1;
+                    if (tB === 0) return -1;
+                    return tA - tB;
+                });
+            } else if (sortMode === 'time_desc') {
+                return copy.sort((a, b) => {
+                    const tA = parseRecordTimestamp(a.timestamp);
+                    const tB = parseRecordTimestamp(b.timestamp);
+                    if (tA === 0 && tB === 0) return a.name.localeCompare(b.name);
+                    if (tA === 0) return 1;
+                    if (tB === 0) return -1;
+                    return tB - tA;
+                });
+            }
+            return copy.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+        }
+
         function updateSyncBadge(online, text) {
             const badge = document.getElementById('syncStatusBadge');
             const statusText = document.getElementById('syncStatusText');
@@ -1472,30 +1561,14 @@
             }
         }
 
-        // Compress signature canvas to a lightweight 240x80 PNG for fast Firestore writes and fast mobile printing
+        // Compress signature canvas to a lightweight 200x65 PNG for fast Firestore writes and fast mobile printing
         function getCompressedSignature(sourceCanvas) {
             const tempCanvas = document.createElement('canvas');
-            tempCanvas.width = 240;
-            tempCanvas.height = 80;
+            tempCanvas.width = 200;
+            tempCanvas.height = 65;
             const tCtx = tempCanvas.getContext('2d');
-            tCtx.drawImage(sourceCanvas, 0, 0, 240, 80);
+            tCtx.drawImage(sourceCanvas, 0, 0, 200, 65);
             return tempCanvas.toDataURL('image/png');
-        }
-
-        // Decode all injected signature images before invoking mobile print preview so dialog opens immediately
-        async function triggerFastMobilePrint() {
-            const printContainer = document.querySelector('.print-only');
-            const images = Array.from(printContainer.querySelectorAll('img'));
-
-            await Promise.all(
-                images.map(img => img.decode ? img.decode().catch(() => {}) : Promise.resolve())
-            );
-
-            requestAnimationFrame(() => {
-                setTimeout(() => {
-                    window.print();
-                }, 40);
-            });
         }
 
         window.dbSaveMusterCheckIn = async function(record) {
@@ -1897,13 +1970,12 @@
             const dateFilter = document.getElementById('logDateFilter').value;
             const dateTitle = document.getElementById('activeLogDateTitle');
             if (dateTitle) dateTitle.textContent = formatToMMDDYYYY(dateFilter);
-            const filtered = sortRosterAlphabetically([...window.dailyLogRecords.filter(r => r.dateStr === dateFilter)]);
 
-            const countBadge = document.getElementById('dailyLogCount');
-            if (countBadge) countBadge.textContent = filtered.length;
+            const signedForDate = window.dailyLogRecords.filter(r => r.dateStr === dateFilter);
+            const signedMap = new Map(signedForDate.map(r => [r.personId, r]));
 
             const totalRoster = window.masterRoster.length;
-            const checkedInCount = filtered.length;
+            const checkedInCount = signedForDate.length;
             const missingCount = Math.max(0, totalRoster - checkedInCount);
             const percent = totalRoster > 0 ? Math.round((checkedInCount / totalRoster) * 100) : 0;
 
@@ -1912,20 +1984,91 @@
             document.getElementById('dailyStatMissing').textContent = missingCount;
             document.getElementById('dailyStatPercent').textContent = `${percent}%`;
 
+            // Apply Search, Status Filter, and Sort
+            const searchQuery = (document.getElementById('dailyLogSearchInput')?.value || '').toLowerCase().trim();
+            const statusFilter = document.getElementById('dailyLogStatusFilter')?.value || 'signed';
+            const sortMode = document.getElementById('dailyLogSortSelect')?.value || 'name_asc';
+
+            let displayItems = [];
+            if (statusFilter === 'signed') {
+                displayItems = signedForDate.map(r => ({
+                    isSigned: true,
+                    id: r.id,
+                    personId: r.personId,
+                    name: r.name,
+                    dateStr: r.dateStr,
+                    timestamp: r.timestamp,
+                    signatureImg: r.signatureImg
+                }));
+            } else if (statusFilter === 'missing') {
+                displayItems = window.masterRoster
+                    .filter(p => !signedMap.has(p.id))
+                    .map(p => ({
+                        isSigned: false,
+                        personId: p.id,
+                        name: p.name,
+                        timestamp: ''
+                    }));
+            } else {
+                displayItems = window.masterRoster.map(p => {
+                    const rec = signedMap.get(p.id);
+                    if (rec) {
+                        return {
+                            isSigned: true,
+                            id: rec.id,
+                            personId: rec.personId,
+                            name: rec.name,
+                            dateStr: rec.dateStr,
+                            timestamp: rec.timestamp,
+                            signatureImg: rec.signatureImg
+                        };
+                    }
+                    return {
+                        isSigned: false,
+                        personId: p.id,
+                        name: p.name,
+                        timestamp: ''
+                    };
+                });
+            }
+
+            if (searchQuery) {
+                displayItems = displayItems.filter(item => item.name.toLowerCase().includes(searchQuery));
+            }
+
+            displayItems = sortRecordsByMode(displayItems, sortMode);
+
+            const countBadge = document.getElementById('dailyLogCount');
+            if (countBadge) countBadge.textContent = displayItems.length;
+
             const tbody = document.getElementById('dailyLogTableBody');
             if (tbody) {
-                if (filtered.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-500">No sign-ins recorded for this date.</td></tr>`;
+                if (displayItems.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-500">No matching records found for this date/filter.</td></tr>`;
                 } else {
-                    tbody.innerHTML = filtered.map((r, i) => `
-                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/55 transition">
-                            <td class="p-3.5 text-slate-500 dark:text-slate-400 font-mono">${i + 1}</td>
-                            <td class="p-3.5 font-bold text-slate-900 dark:text-white">${escapeHtml(r.name)}</td>
-                            <td class="p-3.5 text-amber-600 dark:text-amber-400 font-mono text-xs">${formatToMMDDYYYY(r.dateStr)} ${r.timestamp.includes(' ') ? r.timestamp.split(' ').slice(1).join(' ') : r.timestamp}</td>
-                            <td class="p-3.5">${r.signatureImg.startsWith('data:') ? `<img src="${r.signatureImg}" class="h-8 max-w-[120px] bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded p-1 object-contain">` : `<span class="text-xs font-bold text-emerald-500">${r.signatureImg}</span>`}</td>
-                            <td class="p-3.5 text-right"><button onclick="deleteDailyLogRecord('${r.id}')" class="text-xs text-red-500 hover:text-red-600 bg-red-500/10 p-2 rounded-lg transition">Remove</button></td>
-                        </tr>
-                    `).join('');
+                    tbody.innerHTML = displayItems.map((r, i) => {
+                        if (r.isSigned) {
+                            return `
+                                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/55 transition">
+                                    <td class="p-3.5 text-slate-500 dark:text-slate-400 font-mono">${i + 1}</td>
+                                    <td class="p-3.5 font-bold text-slate-900 dark:text-white">${escapeHtml(r.name)}</td>
+                                    <td class="p-3.5 text-amber-600 dark:text-amber-400 font-mono text-xs">${formatToMMDDYYYY(r.dateStr)} ${r.timestamp.includes(' ') ? r.timestamp.split(' ').slice(1).join(' ') : r.timestamp}</td>
+                                    <td class="p-3.5">${r.signatureImg && r.signatureImg.startsWith('data:') ? `<img src="${r.signatureImg}" class="h-8 max-w-[120px] bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded p-1 object-contain">` : `<span class="text-xs font-bold text-emerald-500">${r.signatureImg || '[Signed]'}</span>`}</td>
+                                    <td class="p-3.5 text-right"><button onclick="deleteDailyLogRecord('${r.id}')" class="text-xs text-red-500 hover:text-red-600 bg-red-500/10 p-2 rounded-lg transition">Remove</button></td>
+                                </tr>
+                            `;
+                        } else {
+                            return `
+                                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/55 transition bg-amber-500/5">
+                                    <td class="p-3.5 text-slate-500 dark:text-slate-400 font-mono">${i + 1}</td>
+                                    <td class="p-3.5 font-bold text-slate-900 dark:text-white">${escapeHtml(r.name)}</td>
+                                    <td class="p-3.5 text-slate-400 font-mono text-xs">---</td>
+                                    <td class="p-3.5"><span class="text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-lg">Not Signed In</span></td>
+                                    <td class="p-3.5 text-right"><span class="text-xs text-slate-400">Pending</span></td>
+                                </tr>
+                            `;
+                        }
+                    }).join('');
                 }
             }
         };
@@ -2171,8 +2314,10 @@
             const checkedIds = new Set(window.checkedInRecords.map(c => c.id));
             const outIds = new Set(window.outRecords.map(o => o.id));
 
-            const missingSearch = (document.getElementById('missingSearchInput')?.value || '').toLowerCase();
-            const checkedSearch = (document.getElementById('checkedSearchInput')?.value || '').toLowerCase();
+            const missingSearch = (document.getElementById('missingSearchInput')?.value || '').toLowerCase().trim();
+            const checkedSearch = (document.getElementById('checkedSearchInput')?.value || '').toLowerCase().trim();
+            const outSearch = (document.getElementById('outSearchInput')?.value || '').toLowerCase().trim();
+            const checkedSortMode = document.getElementById('checkedSortSelect')?.value || 'name_asc';
 
             const missingList = window.masterRoster.filter(p => signedTodayIds.has(p.id) && !checkedIds.has(p.id) && !outIds.has(p.id) && p.name.toLowerCase().includes(missingSearch));
 
@@ -2190,11 +2335,14 @@
                 `).join('');
             }
 
-            const checkedFiltered = sortRosterAlphabetically([...window.checkedInRecords.filter(c => c.name.toLowerCase().includes(checkedSearch))]);
+            const checkedFiltered = sortRecordsByMode(
+                window.checkedInRecords.filter(c => c.name.toLowerCase().includes(checkedSearch)),
+                checkedSortMode
+            );
             const checkedBody = document.getElementById('checkedTableBody');
             if (checkedBody) {
                 if (checkedFiltered.length === 0) {
-                    checkedBody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-500">No check-ins.</td></tr>`;
+                    checkedBody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-500">No matching check-ins.</td></tr>`;
                 } else {
                     checkedBody.innerHTML = checkedFiltered.map((c, index) => `
                         <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
@@ -2208,7 +2356,7 @@
                 }
             }
 
-            const outFiltered = window.masterRoster.filter(p => !signedTodayIds.has(p.id) || outIds.has(p.id));
+            const outFiltered = window.masterRoster.filter(p => (!signedTodayIds.has(p.id) || outIds.has(p.id)) && p.name.toLowerCase().includes(outSearch));
             const outBody = document.getElementById('outTableBody');
             if (outBody) {
                 if (outFiltered.length === 0) {
@@ -2249,6 +2397,14 @@
             }
         };
 
+        function formatPrintSignatureCell(sigImg, fallbackText = '[Signed ✓]') {
+            const includeSigs = document.getElementById('printIncludeSignatures')?.checked;
+            if (includeSigs && sigImg && sigImg.startsWith('data:')) {
+                return `<img src="${sigImg}" class="print-sig-img">`;
+            }
+            return `<span style="font-weight: bold; color: #059669;">${sigImg && !sigImg.startsWith('data:') ? escapeHtml(sigImg) : fallbackText}</span>`;
+        }
+
         window.printDailyMetricReport = function(category) {
             const dateFilter = document.getElementById('logDateFilter').value;
             const dateStr = formatToMMDDYYYY(dateFilter);
@@ -2285,14 +2441,14 @@
                 document.getElementById('printReportTitle').textContent = "DAILY SIGNED-IN PERSONNEL REPORT";
                 document.getElementById('printReportSectionTitle').textContent = `COMPLETED SIGN-INS FOR ${dateStr}`;
                 document.getElementById('printReportRecordCount').textContent = signedList.length;
-                headerRow.innerHTML = `<th style="width: 28px; text-align: center;">#</th><th style="width: 250px;">Full Name</th><th style="width: 150px;">Exact Timestamp</th><th style="text-align: center;">Signature</th>`;
+                headerRow.innerHTML = `<th style="width: 28px; text-align: center;">#</th><th style="width: 250px;">Full Name</th><th style="width: 150px;">Exact Timestamp</th><th style="text-align: center;">Signature / Status</th>`;
 
                 tbody.innerHTML = signedList.length === 0 ? `<tr><td colspan="4" style="padding:8px; text-align:center;">No sign-ins recorded for this date.</td></tr>` : signedList.map((r, i) => `
                     <tr>
                         <td style="text-align: center; font-weight: bold;">${i + 1}</td>
                         <td style="font-weight: 700;">${escapeHtml(r.name)}</td>
                         <td style="font-family: monospace;">${dateStr} ${r.timestamp.includes(' ') ? r.timestamp.split(' ').slice(1).join(' ') : r.timestamp}</td>
-                        <td style="text-align: center;">${r.signatureImg && r.signatureImg.startsWith('data:') ? `<img src="${r.signatureImg}" class="print-sig-img">` : '<span style="font-weight: bold;">[Verified]</span>'}</td>
+                        <td style="text-align: center;">${formatPrintSignatureCell(r.signatureImg, '[Signed ✓]')}</td>
                     </tr>
                 `).join('');
 
@@ -2335,13 +2491,14 @@
                             <td style="text-align: center; font-weight: bold;">${i + 1}</td>
                             <td style="font-weight: 700;">${escapeHtml(p.name)}</td>
                             <td style="font-family: monospace;">${record ? (dateStr + ' ' + (record.timestamp.includes(' ') ? record.timestamp.split(' ').slice(1).join(' ') : record.timestamp)) : '---'}</td>
-                            <td style="text-align: center;">${record ? (record.signatureImg && record.signatureImg.startsWith('data:') ? `<img src="${record.signatureImg}" class="print-sig-img">` : '<span style="font-weight: bold; color: #059669;">[Signed]</span>') : '<span style="font-weight: bold; color: #DC2626;">[Not Signed In]</span>'}</td>
+                            <td style="text-align: center;">${record ? formatPrintSignatureCell(record.signatureImg, '[Signed ✓]') : '<span style="font-weight: bold; color: #DC2626;">[Not Signed In]</span>'}</td>
                         </tr>
                     `;
                 }).join('');
             }
 
-            triggerFastMobilePrint();
+            // Synchronous call preserves mobile tap gesture so print dialog opens immediately
+            window.print();
         };
 
         window.printMusterMetricReport = function(category) {
@@ -2387,14 +2544,14 @@
                 document.getElementById('printReportTitle').textContent = "EMERGENCY MUSTER ACCOUNTED PERSONNEL REPORT";
                 document.getElementById('printReportSectionTitle').textContent = `ACCOUNTED FOR AT MUSTER POINT (${dateStr})`;
                 document.getElementById('printReportRecordCount').textContent = checkedList.length;
-                headerRow.innerHTML = `<th style="width: 28px; text-align: center;">#</th><th style="width: 250px;">Full Name</th><th style="width: 150px;">Muster Check-In Time</th><th style="text-align: center;">Signature</th>`;
+                headerRow.innerHTML = `<th style="width: 28px; text-align: center;">#</th><th style="width: 250px;">Full Name</th><th style="width: 150px;">Muster Check-In Time</th><th style="text-align: center;">Signature / Status</th>`;
 
                 tbody.innerHTML = checkedList.length === 0 ? `<tr><td colspan="4" style="padding:8px; text-align:center;">No personnel checked in to muster station yet.</td></tr>` : checkedList.map((c, i) => `
                     <tr>
                         <td style="text-align: center; font-weight: bold;">${i + 1}</td>
                         <td style="font-weight: 700;">${escapeHtml(c.name)}</td>
                         <td style="font-family: monospace;">${dateStr} ${c.timestamp.includes(' ') ? c.timestamp.split(' ').slice(1).join(' ') : c.timestamp}</td>
-                        <td style="text-align: center;">${c.signatureImg && c.signatureImg.startsWith('data:') ? `<img src="${c.signatureImg}" class="print-sig-img">` : '<span style="font-weight: bold;">[Verified]</span>'}</td>
+                        <td style="text-align: center;">${formatPrintSignatureCell(c.signatureImg, '[Accounted ✓]')}</td>
                     </tr>
                 `).join('');
 
@@ -2444,7 +2601,8 @@
                 }).join('');
             }
 
-            triggerFastMobilePrint();
+            // Synchronous call preserves mobile tap gesture so print dialog opens immediately
+            window.print();
         };
 
         window.confirmResetMusterSession = async function() {
