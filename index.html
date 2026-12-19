@@ -396,7 +396,7 @@
                             <input type="date" id="logDateFilter" onchange="subscribeDailyLogsForDate(this.value)" class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm font-mono rounded-xl px-3 py-1.5 focus:outline-none focus:border-amber-500">
                             <button onclick="setTodayDateFilter()" class="bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-900 dark:text-white text-xs font-bold px-3 py-1.5 rounded-xl transition">Today / Hoy</button>
                         </div>
-                        <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer" title="Include signature images in printed reports (slower on mobile)">
+                        <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer" title="Include signature images in printed daily reports (Muster reports always include signatures)">
                             <input type="checkbox" id="printIncludeSignatures" class="rounded accent-amber-500">
                             <span>Print Signatures</span>
                         </label>
@@ -1262,7 +1262,7 @@
             initDateDefaults();
             initFirebaseSync();
 
-            // Enable "Print Signatures" by default on desktop screens; keep off by default on mobile for instant print dialog
+            // Enable "Print Signatures" by default on desktop screens; keep off by default on mobile for daily reports (Muster reports always include signatures)
             const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth < 768;
             const printSigCheckbox = document.getElementById('printIncludeSignatures');
             if (printSigCheckbox) {
@@ -2365,8 +2365,8 @@
             }
         };
 
-        function formatPrintSignatureCell(sigImg, fallbackText = '[Signed ✓]') {
-            const includeSigs = document.getElementById('printIncludeSignatures')?.checked;
+        function formatPrintSignatureCell(sigImg, fallbackText = '[Signed ✓]', forceInclude = false) {
+            const includeSigs = forceInclude || document.getElementById('printIncludeSignatures')?.checked;
             if (includeSigs && sigImg && sigImg.startsWith('data:')) {
                 return `<img src="${sigImg}" class="print-sig-img">`;
             }
@@ -2519,7 +2519,7 @@
                         <td style="text-align: center; font-weight: bold;">${i + 1}</td>
                         <td style="font-weight: 700;">${escapeHtml(c.name)}</td>
                         <td style="font-family: monospace;">${dateStr} ${c.timestamp.includes(' ') ? c.timestamp.split(' ').slice(1).join(' ') : c.timestamp}</td>
-                        <td style="text-align: center;">${formatPrintSignatureCell(c.signatureImg, '[Accounted ✓]')}</td>
+                        <td style="text-align: center;">${formatPrintSignatureCell(c.signatureImg, '[Accounted ✓]', true)}</td>
                     </tr>
                 `).join('');
 
@@ -2553,7 +2553,7 @@
                 document.getElementById('printPercentStat').textContent = `${pct}%`;
                 document.getElementById('printSummaryMetricsHeader').classList.remove('hidden');
 
-                headerRow.innerHTML = `<th style="width: 28px; text-align: center;">#</th><th style="width: 250px;">Full Name</th><th style="width: 150px;">Check-In Time</th><th style="text-align: center;">Accountability Status</th>`;
+                headerRow.innerHTML = `<th style="width: 28px; text-align: center;">#</th><th style="width: 250px;">Full Name</th><th style="width: 150px;">Check-In Time</th><th style="text-align: center;">Signature / Status</th>`;
 
                 tbody.innerHTML = expectedList.length === 0 ? `<tr><td colspan="4" style="padding:8px; text-align:center;">No expected personnel.</td></tr>` : expectedList.map((p, i) => {
                     const record = checkedList.find(c => c.id === p.id);
@@ -2563,7 +2563,7 @@
                             <td style="text-align: center; font-weight: bold;">${i + 1}</td>
                             <td style="font-weight: 700;">${escapeHtml(p.name)}</td>
                             <td style="font-family: monospace;">${recTime}</td>
-                            <td style="text-align: center;">${record ? '<span style="font-weight: bold; color: #059669;">[ACCOUNTED FOR]</span>' : '<span style="font-weight: bold; color: #DC2626;">[MISSING]</span>'}</td>
+                            <td style="text-align: center;">${record ? formatPrintSignatureCell(record.signatureImg, '[ACCOUNTED FOR]', true) : '<span style="font-weight: bold; color: #DC2626;">[MISSING]</span>'}</td>
                         </tr>
                     `;
                 }).join('');
@@ -2595,4 +2595,3 @@
     </script>
 </body>
 </html>
-
