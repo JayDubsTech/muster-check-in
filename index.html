@@ -1,3 +1,4 @@
+Here is the complete updated index.html with the 3:00 AM – 10:00 AM daily time cutoff removed, along with all previous speed, mobile printing, and search/filter/sort updates included:
 <!DOCTYPE html>
 <html lang="en" id="htmlRoot">
 <head>
@@ -73,7 +74,7 @@
                 transition: none !important;
                 animation: none !important;
             }
-            .no-print, header, main, footer, #startupLockModal, #dailySuccessOverlay, #musterSuccessOverlay, #qrModal, #workerTimeLockModal { 
+            .no-print, header, main, footer, #startupLockModal, #dailySuccessOverlay, #musterSuccessOverlay, #qrModal { 
                 display: none !important; 
             }
             .print-only { 
@@ -157,20 +158,6 @@
         </div>
     </div>
 
-    <!-- WORKER TIME-LOCKED NOTICE OVERLAY -->
-    <div id="workerTimeLockModal" class="hidden fixed inset-0 z-50 bg-slate-950 flex items-center justify-center p-4 no-print">
-        <div class="bg-slate-900 border border-red-500/40 rounded-3xl p-6 sm:p-8 max-w-sm w-full shadow-2xl text-center space-y-4">
-            <div class="w-16 h-16 bg-red-500/10 text-red-500 rounded-full flex items-center justify-center mx-auto border border-red-500/30">
-                <i data-lucide="clock" class="w-8 h-8"></i>
-            </div>
-            <div>
-                <h3 class="text-xl font-bold text-white">ACCESS CLOSED <span class="text-xs font-normal text-slate-400 block">ACCESO CERRADO</span></h3>
-                <p class="text-xs text-red-300 mt-1 font-semibold">Worker mode is only available from 3:00 AM to 10:00 AM.</p>
-                <p class="text-[11px] text-slate-400 mt-1">El modo de trabajador solo está disponible de 3:00 AM a 10:00 AM.</p>
-            </div>
-        </div>
-    </div>
-
     <!-- Top Navigation Header Bar -->
     <header id="mainHeaderBar" class="bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 shadow-sm px-4 py-3 sm:px-6 no-print">
         <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
@@ -235,7 +222,7 @@
             </div>
             <div>
                 <h2 id="workerHeaderTitle" class="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">Mobile Worker Check-In <span class="text-xs font-normal text-slate-400">/ Registro Móvil</span></h2>
-                <p class="text-[11px] text-amber-600 dark:text-amber-400 font-semibold">Plateau Excavation Field Portal (3AM - 10AM)</p>
+                <p class="text-[11px] text-amber-600 dark:text-amber-400 font-semibold">Plateau Excavation Field Portal</p>
             </div>
         </div>
         <div class="flex items-center gap-2">
@@ -1058,13 +1045,6 @@
             return 0;
         }
 
-        // WORKER TIME-BASED ACCESS GATE (Allowed: 3:00 AM to 10:00 AM for anonymous/worker mode)
-        function isWorkerTimeAllowed() {
-            const now = new Date();
-            const hour = now.getHours();
-            return hour >= 3 && hour < 10;
-        }
-
         // SECURE FIREBASE LOGIN HANDLER (Starts admin listeners only after verified sign-in)
         window.handleUserLogin = async function() {
             const emailInput = document.getElementById('loginEmailInput').value.trim().toLowerCase();
@@ -1308,7 +1288,7 @@
             });
         }
 
-        // WORKER QR CODE SCANNED SESSIONS (Enforces 3am - 10am time limit for anonymous workers)
+        // WORKER QR CODE SCANNED SESSIONS (Available 24/7 — time cutoff removed)
         function checkWorkerUrlMode() {
             const urlParams = new URLSearchParams(window.location.search);
             const modeParam = urlParams.get('mode');
@@ -1316,12 +1296,6 @@
 
             if (modeParam === 'worker') {
                 window.isWorkerOnlyMode = true;
-
-                if (!isWorkerTimeAllowed()) {
-                    document.getElementById('startupLockModal').classList.add('hidden');
-                    document.getElementById('workerTimeLockModal').classList.remove('hidden');
-                    return;
-                }
 
                 document.getElementById('startupLockModal').classList.add('hidden');
                 document.getElementById('mainHeaderBar').classList.add('hidden');
@@ -1372,11 +1346,6 @@
 
         // FAST INITIALIZATION: Hydrates local cache immediately; Worker Mode loads ONLY roster + today's check-ins
         async function initFirebaseSync() {
-            if (window.isWorkerOnlyMode && !isWorkerTimeAllowed()) {
-                updateSyncBadge(false, "Worker Access Closed (3AM - 10AM Only)");
-                return;
-            }
-
             // Instantly hydrate cached roster so worker search box works in 0ms
             const cachedRoster = localStorage.getItem('cached_master_roster');
             if (cachedRoster) {
@@ -2627,3 +2596,4 @@
     </script>
 </body>
 </html>
+
