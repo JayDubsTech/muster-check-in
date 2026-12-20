@@ -35,7 +35,7 @@
         @media print {
             @page { size: letter portrait; margin: 0; }
             * { font-family: Arial, Helvetica, sans-serif !important; transition: none !important; animation: none !important; }
-            .no-print, header, main, footer, #startupLockModal, #dailySuccessOverlay, #musterSuccessOverlay, #standDownSuccessOverlay, #qrModal { display: none !important; }
+            .no-print, header, main, footer, #startupLockModal, #dailySuccessOverlay, #musterSuccessOverlay, #standDownSuccessOverlay, #qrModal, #editProjectModal { display: none !important; }
             .print-only { display: block !important; }
             body { background: white !important; color: black !important; margin: 0 !important; padding: 0.35in !important; font-size: 8.5px !important; line-height: 1.15 !important; }
             .print-compact-table { width: 100% !important; border-collapse: collapse !important; }
@@ -138,7 +138,7 @@
                 </div>
 
                 <div class="hidden lg:block text-right bg-slate-100 dark:bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 ml-auto">
-                    <div id="liveClock" class="text-sm font-mono font-bold text-amber-600 dark:text-amber-400">00:00:00 AM</div>
+                    <div id="liveClock" class="text-sm font-mono font-bold text-amber-600 dark:text-amber-400">00:00:00 AM ET</div>
                 </div>
             </div>
         </div>
@@ -545,17 +545,26 @@
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-200 dark:border-slate-700 pb-4">
                     <div>
                         <h2 class="text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2"><i data-lucide="shield-check" class="w-6 h-6 text-purple-500"></i><span>Projects & User Accounts</span></h2>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Manage job sites and click <strong>Edit</strong> on any user to open their dedicated permissions page.</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Manage job sites, edit time zones, and click <strong>Edit</strong> on any user to open their dedicated permissions page.</p>
                     </div>
                     <span class="bg-purple-500/10 border border-purple-500/30 text-purple-600 dark:text-purple-300 text-xs font-bold px-3 py-1.5 rounded-xl">Main Admin Portal</span>
                 </div>
 
-                <!-- 1. PROJECTS (NO "PRIMARY" BADGE) -->
+                <!-- 1. PROJECTS (WITH TIME ZONE SELECTOR & EDIT) -->
                 <div class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl p-5 space-y-4">
-                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
                         <h3 class="font-bold text-slate-900 dark:text-white text-base flex items-center gap-2"><i data-lucide="map-pin" class="w-5 h-5 text-amber-500"></i> <span>Job Sites / Projects (<span id="projectsCount">0</span>)</span></h3>
-                        <div class="flex items-center gap-2 w-full sm:w-auto">
-                            <input type="text" id="newProjectNameInput" placeholder="e.g. Project Falcon" class="flex-1 sm:w-56 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-500">
+                        <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+                            <input type="text" id="newProjectNameInput" placeholder="e.g. Project Falcon" class="flex-1 sm:w-48 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-500">
+                            <select id="newProjectTimezoneInput" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl px-2.5 py-2 text-xs font-semibold focus:outline-none focus:border-amber-500">
+                                <option value="America/New_York">Eastern (ET)</option>
+                                <option value="America/Chicago">Central (CT)</option>
+                                <option value="America/Denver">Mountain (MT)</option>
+                                <option value="America/Phoenix">Arizona (MST)</option>
+                                <option value="America/Los_Angeles">Pacific (PT)</option>
+                                <option value="America/Anchorage">Alaska (AKT)</option>
+                                <option value="Pacific/Honolulu">Hawaii (HT)</option>
+                            </select>
                             <button onclick="createNewProject()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs transition shrink-0">+ Add Project</button>
                         </div>
                     </div>
@@ -687,6 +696,39 @@
         </div>
     </main>
 
+    <!-- EDIT EXISTING JOB SITE MODAL -->
+    <div id="editProjectModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl p-6 sm:p-8 max-w-sm w-full shadow-2xl space-y-5">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2"><i data-lucide="map-pin" class="w-5 h-5 text-amber-400"></i> Edit Job Site</h3>
+                <button onclick="closeEditProjectModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <input type="hidden" id="editProjectIdInput">
+            <div class="space-y-4 text-left">
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 mb-1">Project / Job Site Name *</label>
+                    <input type="text" id="editProjectNameInput" class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 mb-1">Time Zone (11:59 PM Auto-Reset) *</label>
+                    <select id="editProjectTimezoneInput" class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
+                        <option value="America/New_York">Eastern (ET)</option>
+                        <option value="America/Chicago">Central (CT)</option>
+                        <option value="America/Denver">Mountain (MT)</option>
+                        <option value="America/Phoenix">Arizona (MST)</option>
+                        <option value="America/Los_Angeles">Pacific (PT)</option>
+                        <option value="America/Anchorage">Alaska (AKT)</option>
+                        <option value="Pacific/Honolulu">Hawaii (HT)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="flex gap-3 pt-2">
+                <button onclick="closeEditProjectModal()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-white font-bold py-2.5 rounded-xl text-sm transition">Cancel</button>
+                <button onclick="saveProjectEdits()" class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-2.5 rounded-xl text-sm transition">Save Site</button>
+            </div>
+        </div>
+    </div>
+
     <!-- QR CODES MODAL -->
     <div id="qrModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 no-print">
         <div class="bg-slate-900 border border-slate-700 rounded-3xl p-6 sm:p-8 max-w-sm w-full shadow-2xl text-center space-y-5">
@@ -758,6 +800,16 @@
         const MAIN_ADMIN_EMAIL = "jwarren@plateauexcavation.com";
         const DEFAULT_PROJECT_ID = "project_nova";
 
+        const TZ_LABELS = {
+            'America/New_York': 'ET',
+            'America/Chicago': 'CT',
+            'America/Denver': 'MT',
+            'America/Phoenix': 'MST',
+            'America/Los_Angeles': 'PT',
+            'America/Anchorage': 'AKT',
+            'Pacific/Honolulu': 'HT'
+        };
+
         function getSitePaths(siteId = window.currentProjectId) {
             if (!siteId || siteId === DEFAULT_PROJECT_ID) {
                 return {
@@ -779,7 +831,10 @@
 
         function getRosterCacheKey(siteId = window.currentProjectId) { return `cached_master_roster_${siteId || DEFAULT_PROJECT_ID}`; }
 
-        window.projects = [{ id: 'project_nova', name: 'Project Nova' }, { id: 'project_parrot', name: 'Project Parrot' }];
+        window.projects = [
+            { id: 'project_nova', name: 'Project Nova', timeZone: 'America/New_York' },
+            { id: 'project_parrot', name: 'Project Parrot', timeZone: 'America/New_York' }
+        ];
         window.currentProjectId = DEFAULT_PROJECT_ID;
         window.masterRoster = [];
         window.checkedInRecords = [];
@@ -797,9 +852,60 @@
 
         let unsubRoster = null, unsubMuster = null, unsubStandDown = null, unsubOut = null, unsubDaily = null, unsubUsers = null, unsubProjects = null;
         let currentLogDateFilter = null;
+        let activeShiftDate = null;
 
         let dailyCanvas, musterCanvas, standDownCanvas, dailyCtx, musterCtx, standDownCtx;
         let dailyHasSignature = false, musterHasSignature = false, standDownHasSignature = false;
+
+        function getActiveTimeZone(siteId = window.currentProjectId) {
+            const proj = window.projects.find(p => p.id === siteId);
+            return proj?.timeZone || 'America/New_York';
+        }
+
+        function getTimeZoneAbbr(dateObj = new Date(), siteId = window.currentProjectId) {
+            const tz = getActiveTimeZone(siteId);
+            try {
+                const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'short' }).formatToParts(dateObj);
+                const tzPart = parts.find(p => p.type === 'timeZoneName');
+                return tzPart ? tzPart.value : (TZ_LABELS[tz] || tz);
+            } catch (e) {
+                return TZ_LABELS[tz] || tz;
+            }
+        }
+
+        // Fixed UTC bug: formats YYYY-MM-DD directly in the active job site's local time zone
+        function getShiftDateStr(dateObj = new Date(), siteId = window.currentProjectId) {
+            const tz = getActiveTimeZone(siteId);
+            const d = new Date(dateObj.toLocaleString('en-US', { timeZone: tz }));
+            if (d.getHours() === 23 && d.getMinutes() >= 59) d.setDate(d.getDate() + 1);
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        function formatToMMDDYYYY(dateInput) {
+            if (!dateInput) return '';
+            if (/^\d{4}-\d{2}-\d{2}$/.test(dateInput)) {
+                const parts = dateInput.split('-');
+                return `${parts[1]}/${parts[2]}/${parts[0]}`;
+            }
+            const tz = getActiveTimeZone();
+            const dObj = new Date(new Date(dateInput).toLocaleString('en-US', { timeZone: tz }));
+            if (!isNaN(dObj.getTime())) return `${String(dObj.getMonth() + 1).padStart(2, '0')}/${String(dObj.getDate()).padStart(2, '0')}/${dObj.getFullYear()}`;
+            return dateInput;
+        }
+
+        function formatTimestampToMMDDYYYYTime(dateObj = new Date(), siteId = window.currentProjectId) {
+            const tz = getActiveTimeZone(siteId);
+            const tzDate = new Date(dateObj.toLocaleString('en-US', { timeZone: tz }));
+            const mm = String(tzDate.getMonth() + 1).padStart(2, '0');
+            const dd = String(tzDate.getDate()).padStart(2, '0');
+            const yyyy = tzDate.getFullYear();
+            const timeStr = tzDate.toLocaleTimeString('en-US', { hour12: true, hour: '2-digit', minute: '2-digit' });
+            const abbr = getTimeZoneAbbr(dateObj, siteId);
+            return `${mm}/${dd}/${yyyy} ${timeStr} ${abbr}`;
+        }
 
         function getEffectivePerms(user = window.currentUserAccount) {
             if (user && user.email === MAIN_ADMIN_EMAIL) {
@@ -823,12 +929,15 @@
 
         function updateSiteBadges() {
             const siteName = getActiveProjectName();
+            const abbr = getTimeZoneAbbr(new Date(), window.currentProjectId);
             ['activeSiteHeaderLabel', 'dailyCardSiteBadge', 'musterCardSiteBadge', 'standDownCardSiteBadge', 'qrSiteSubtitle', 'printReportSiteName'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.textContent = siteName;
             });
             const wl = document.getElementById('workerSiteSubtitle');
-            if (wl) wl.textContent = `Plateau Excavation // ${siteName}`;
+            if (wl) wl.textContent = `Plateau Excavation // ${siteName} (${abbr})`;
+            const curDate = document.getElementById('currentDateDisplay');
+            if (curDate) curDate.textContent = `${formatToMMDDYYYY(getShiftDateStr())} (${abbr})`;
         }
 
         window.toggleThemeMode = function() {
@@ -841,28 +950,7 @@
             setTimeout(() => { resizeDailyCanvas(); resizeMusterCanvas(); resizeStandDownCanvas(); }, 100);
         };
 
-        function getShiftDateStr(dateObj = new Date()) {
-            const d = new Date(dateObj.getTime());
-            if (d.getHours() === 23 && d.getMinutes() >= 59) d.setDate(d.getDate() + 1);
-            return d.toISOString().substring(0, 10);
-        }
-
-        function formatToMMDDYYYY(dateInput) {
-            if (!dateInput) return '';
-            if (/^\d{4}-\d{2}-\d{2}$/.test(dateInput)) {
-                const parts = dateInput.split('-');
-                return `${parts[1]}/${parts[2]}/${parts[0]}`;
-            }
-            let dObj = new Date(dateInput);
-            if (!isNaN(dObj.getTime())) return `${String(dObj.getMonth() + 1).padStart(2, '0')}/${String(dObj.getDate()).padStart(2, '0')}/${dObj.getFullYear()}`;
-            return dateInput;
-        }
-
-        function formatTimestampToMMDDYYYYTime(dateObj = new Date()) {
-            return `${String(dateObj.getMonth() + 1).padStart(2, '0')}/${String(dateObj.getDate()).padStart(2, '0')}/${dateObj.getFullYear()} ${dateObj.toLocaleTimeString('en-US', { hour12: true, hour: '2-digit', minute: '2-digit' })}`;
-        }
-
-        function parseRecordTimestamp(ts) { return ts ? (Date.parse(ts) || 0) : 0; }
+        function parseRecordTimestamp(ts) { return ts ? (Date.parse(ts.replace(/\s+[A-Z]{2,5}$/, '')) || 0) : 0; }
         function slugifyId(str) { return str.toLowerCase().trim().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || ('site_' + Date.now()); }
 
         // LOGIN HANDLER
@@ -880,7 +968,7 @@
 
                 const projSnap = await getDocs(collection(db, ...PROJECTS_COLLECTION_PATH));
                 if (!projSnap.empty) {
-                    const loaded = []; projSnap.forEach(d => loaded.push({ id: d.id, ...d.data() }));
+                    const loaded = []; projSnap.forEach(d => loaded.push({ id: d.id, timeZone: 'America/New_York', ...d.data() }));
                     window.projects = loaded;
                 }
 
@@ -903,6 +991,8 @@
                         : [window.projects[0]?.id || DEFAULT_PROJECT_ID]);
 
                 window.currentProjectId = allowedSiteIds[0] || DEFAULT_PROJECT_ID;
+                activeShiftDate = getShiftDateStr();
+                initDateDefaults();
                 updateProjectSwitcherUI(allowedSiteIds);
                 updateSiteBadges();
 
@@ -928,7 +1018,7 @@
                 wrapper.classList.add('hidden'); wrapper.classList.remove('flex');
                 if (visibleProjects.length === 1) window.currentProjectId = visibleProjects[0].id;
             } else {
-                select.innerHTML = visibleProjects.map(p => `<option value="${p.id}" ${p.id === window.currentProjectId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('');
+                select.innerHTML = visibleProjects.map(p => `<option value="${p.id}" ${p.id === window.currentProjectId ? 'selected' : ''}>${escapeHtml(p.name)} (${TZ_LABELS[p.timeZone || 'America/New_York'] || 'ET'})</option>`).join('');
                 wrapper.classList.remove('hidden'); wrapper.classList.add('flex');
             }
             updateSiteBadges();
@@ -937,6 +1027,8 @@
         window.handleProjectSwitch = function(newSiteId) {
             if (!newSiteId || newSiteId === window.currentProjectId) return;
             window.currentProjectId = newSiteId;
+            activeShiftDate = getShiftDateStr();
+            initDateDefaults();
             window.clearDailySelectedPerson(); window.clearMusterSelectedPerson(); window.clearStandDownSelectedPerson();
             window.clearDailySignatureCanvas(); window.clearMusterSignatureCanvas(); window.clearStandDownSignatureCanvas();
             updateSiteBadges();
@@ -1004,17 +1096,57 @@
             }
         }
 
-        // --- PROJECTS ADMIN (NO "PRIMARY" BADGE) ---
+        // --- PROJECTS ADMIN (ADD, EDIT, DELETE WITH TIME ZONE) ---
         window.createNewProject = async function() {
             if (window.currentUserAccount?.email !== MAIN_ADMIN_EMAIL) return alert('Unauthorized.');
             const nameInput = document.getElementById('newProjectNameInput');
+            const tzInput = document.getElementById('newProjectTimezoneInput');
             const name = nameInput.value.trim();
+            const timeZone = tzInput?.value || 'America/New_York';
             if (!name) return alert('Enter a project/job site name.');
             const id = slugifyId(name);
             if (window.projects.some(p => p.id === id)) return alert('Project already exists.');
-            await setDoc(doc(db, ...PROJECTS_COLLECTION_PATH, id), { id, name, createdAt: Date.now() });
+            await setDoc(doc(db, ...PROJECTS_COLLECTION_PATH, id), { id, name, timeZone, createdAt: Date.now() });
             nameInput.value = '';
         };
+
+        window.openEditProjectModal = function(id) {
+            if (window.currentUserAccount?.email !== MAIN_ADMIN_EMAIL) return alert('Unauthorized.');
+            const p = window.projects.find(x => x.id === id);
+            if (!p) return;
+            document.getElementById('editProjectIdInput').value = p.id;
+            document.getElementById('editProjectNameInput').value = p.name;
+            document.getElementById('editProjectTimezoneInput').value = p.timeZone || 'America/New_York';
+            document.getElementById('editProjectModal').classList.remove('hidden');
+            lucide.createIcons();
+        };
+
+        window.closeEditProjectModal = function() {
+            document.getElementById('editProjectModal').classList.add('hidden');
+        };
+
+        window.saveProjectEdits = async function() {
+            if (window.currentUserAccount?.email !== MAIN_ADMIN_EMAIL) return alert('Unauthorized.');
+            const id = document.getElementById('editProjectIdInput').value;
+            const newName = document.getElementById('editProjectNameInput').value.trim();
+            const newTz = document.getElementById('editProjectTimezoneInput').value || 'America/New_York';
+            if (!newName) return alert('Project name cannot be empty.');
+            const p = window.projects.find(x => x.id === id);
+            if (!p) return;
+
+            p.name = newName;
+            p.timeZone = newTz;
+            await setDoc(doc(db, ...PROJECTS_COLLECTION_PATH, id), p);
+            closeEditProjectModal();
+
+            if (window.currentProjectId === id) {
+                activeShiftDate = getShiftDateStr();
+                initDateDefaults();
+                updateSiteBadges();
+                subscribeActiveSiteListeners();
+            }
+        };
+
         window.deleteProject = async function(id) {
             if (window.currentUserAccount?.email !== MAIN_ADMIN_EMAIL) return alert('Unauthorized.');
             if (window.projects.length <= 1) return alert('You must keep at least one job site.');
@@ -1026,18 +1158,24 @@
                 }
             }
         };
+
         window.renderProjectsAdmin = function() {
             const c = document.getElementById('projectsListContainer');
             const cnt = document.getElementById('projectsCount');
             if (cnt) cnt.textContent = window.projects.length;
             if (c) {
-                c.innerHTML = window.projects.map(p => `
-                    <div class="flex items-center gap-2 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold">
-                        <i data-lucide="map-pin" class="w-3.5 h-3.5 text-amber-500"></i>
-                        <span>${escapeHtml(p.name)}</span>
-                        <button onclick="deleteProject('${p.id}')" class="text-slate-400 hover:text-red-500 ml-1" title="Remove Project"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
-                    </div>
-                `).join('');
+                c.innerHTML = window.projects.map(p => {
+                    const tzLabel = TZ_LABELS[p.timeZone || 'America/New_York'] || 'ET';
+                    return `
+                        <div class="flex items-center gap-2 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold">
+                            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-amber-500"></i>
+                            <span>${escapeHtml(p.name)}</span>
+                            <span class="text-[10px] font-mono bg-amber-500/10 text-amber-600 dark:text-amber-400 px-1.5 py-0.5 rounded">${tzLabel}</span>
+                            <button onclick="openEditProjectModal('${p.id}')" class="text-slate-400 hover:text-purple-500 ml-1" title="Edit Project"><i data-lucide="edit-3" class="w-3.5 h-3.5"></i></button>
+                            <button onclick="deleteProject('${p.id}')" class="text-slate-400 hover:text-red-500" title="Remove Project"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                        </div>
+                    `;
+                }).join('');
             }
             const sb = document.getElementById('newAccSitesCheckboxes');
             if (sb) {
@@ -1114,18 +1252,10 @@
             }
 
             const map = [
-                ['editPermDailySignIn', 'dailySignIn'],
-                ['editPermDailyNumbers', 'dailyNumbers'],
-                ['editPermDailyReports', 'dailyReports'],
-                ['editPermMusterSignIn', 'musterSignIn'],
-                ['editPermMusterNumbers', 'musterNumbers'],
-                ['editPermMusterAdmin', 'musterAdmin'],
-                ['editPermStandDownSignIn', 'standDownSignIn'],
-                ['editPermStandDownNumbers', 'standDownNumbers'],
-                ['editPermStandDownAdmin', 'standDownAdmin'],
-                ['editPermStandDownReset', 'standDownReset'],
-                ['editPermRosterEdit', 'rosterEdit'],
-                ['editPermMusterReset', 'musterReset']
+                ['editPermDailySignIn', 'dailySignIn'], ['editPermDailyNumbers', 'dailyNumbers'], ['editPermDailyReports', 'dailyReports'],
+                ['editPermMusterSignIn', 'musterSignIn'], ['editPermMusterNumbers', 'musterNumbers'], ['editPermMusterAdmin', 'musterAdmin'],
+                ['editPermStandDownSignIn', 'standDownSignIn'], ['editPermStandDownNumbers', 'standDownNumbers'], ['editPermStandDownAdmin', 'standDownAdmin'],
+                ['editPermStandDownReset', 'standDownReset'], ['editPermRosterEdit', 'rosterEdit'], ['editPermMusterReset', 'musterReset']
             ];
             map.forEach(([elId, key]) => {
                 const el = document.getElementById(elId);
@@ -1157,23 +1287,13 @@
             const newPass = document.getElementById('editUserNewPassInput').value.trim();
 
             if (!newName || !newEmail) return alert('Name and email are required.');
-
-            const assignedSites = isMainAdmin
-                ? window.projects.map(p => p.id)
-                : Array.from(document.querySelectorAll('.detail-site-cb:checked')).map(cb => cb.value);
-
-            if (!isMainAdmin && assignedSites.length === 0) {
-                return alert('Assign at least one job site to this user.');
-            }
+            const assignedSites = isMainAdmin ? window.projects.map(p => p.id) : Array.from(document.querySelectorAll('.detail-site-cb:checked')).map(cb => cb.value);
+            if (!isMainAdmin && assignedSites.length === 0) return alert('Assign at least one job site to this user.');
 
             const emailChanged = newEmail !== u.email.toLowerCase();
             const passChanged = newPass.length > 0;
-            if ((emailChanged || passChanged) && !curPass) {
-                return alert('Enter the user\'s Current Password to change their email or password.');
-            }
-            if (passChanged && newPass.length < 6) {
-                return alert('New password must be at least 6 characters.');
-            }
+            if ((emailChanged || passChanged) && !curPass) return alert('Enter the user\'s Current Password to change their email or password.');
+            if (passChanged && newPass.length < 6) return alert('New password must be at least 6 characters.');
 
             const btn = document.getElementById('saveUserDetailBtn');
             btn.disabled = true; btn.textContent = "Saving...";
@@ -1192,9 +1312,7 @@
                     }
                 }
 
-                u.name = newName;
-                u.email = newEmail;
-                u.assignedSites = assignedSites;
+                u.name = newName; u.email = newEmail; u.assignedSites = assignedSites;
                 if (!isMainAdmin) {
                     u.permissions = {
                         dailySignIn: document.getElementById('editPermDailySignIn').checked,
@@ -1217,7 +1335,6 @@
                     window.currentUserAccount = { ...u };
                     document.getElementById('activeUserLabel').textContent = u.name;
                 }
-
                 alert('User settings saved successfully!');
                 backToAdminPanel();
             } catch (err) {
@@ -1265,10 +1382,7 @@
                         }).join('')}</div>`);
                 return `
                     <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
-                        <td class="p-4">
-                            <div class="font-bold text-slate-900 dark:text-white">${escapeHtml(u.name)}</div>
-                            <div class="text-xs font-mono text-slate-500 dark:text-slate-400">${escapeHtml(u.email)}</div>
-                        </td>
+                        <td class="p-4"><div class="font-bold text-slate-900 dark:text-white">${escapeHtml(u.name)}</div><div class="text-xs font-mono text-slate-500 dark:text-slate-400">${escapeHtml(u.email)}</div></td>
                         <td class="p-4">${siteBadges}</td>
                         <td class="p-4 text-right whitespace-nowrap space-x-2">
                             <button onclick="openUserDetailPage('${u.id}')" class="text-xs text-white bg-purple-600 hover:bg-purple-500 px-3.5 py-2 rounded-xl font-bold transition">Edit / Manage Access</button>
@@ -1281,12 +1395,13 @@
 
         window.addEventListener('DOMContentLoaded', () => {
             lucide.createIcons();
-            initClock();
             initDailySignatureCanvas();
             initMusterSignatureCanvas();
             initStandDownSignatureCanvas();
             checkWorkerUrlMode();
+            activeShiftDate = getShiftDateStr();
             initDateDefaults();
+            initClock();
             initFirebaseSync();
 
             const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth < 768;
@@ -1340,7 +1455,7 @@
         function initDateDefaults() {
             const todayStr = getShiftDateStr();
             document.getElementById('logDateFilter').value = todayStr;
-            document.getElementById('currentDateDisplay').textContent = formatToMMDDYYYY(todayStr);
+            document.getElementById('currentDateDisplay').textContent = `${formatToMMDDYYYY(todayStr)} (${getTimeZoneAbbr()})`;
         }
 
         window.setTodayDateFilter = function() {
@@ -1359,8 +1474,15 @@
 
                 try {
                     const pDoc = await getDoc(doc(db, ...PROJECTS_COLLECTION_PATH, window.currentProjectId));
-                    if (pDoc.exists() && !window.projects.some(p => p.id === pDoc.id)) window.projects.push({ id: pDoc.id, ...pDoc.data() });
+                    if (pDoc.exists()) {
+                        const existingIdx = window.projects.findIndex(p => p.id === pDoc.id);
+                        const data = { id: pDoc.id, timeZone: 'America/New_York', ...pDoc.data() };
+                        if (existingIdx !== -1) window.projects[existingIdx] = data;
+                        else window.projects.push(data);
+                    }
                 } catch(e) {}
+                activeShiftDate = getShiftDateStr();
+                initDateDefaults();
                 updateSiteBadges();
 
                 const paths = getSitePaths(window.currentProjectId);
@@ -1376,11 +1498,11 @@
 
                 const typeParam = new URLSearchParams(window.location.search).get('type');
                 if (typeParam === 'muster') {
-                    const ms = await getDocs(collection(db, ...paths.muster));
+                    const ms = await getDocs(query(collection(db, ...paths.muster), where("dateStr", "==", todayStr)));
                     const md = []; ms.forEach(d => md.push({ id: d.id, ...d.data() }));
                     window.checkedInRecords = md;
                 } else if (typeParam === 'standdown') {
-                    const sds = await getDocs(collection(db, ...paths.standDown));
+                    const sds = await getDocs(query(collection(db, ...paths.standDown), where("dateStr", "==", todayStr)));
                     const sdd = []; sds.forEach(d => sdd.push({ id: d.id, ...d.data() }));
                     window.standDownRecords = sdd;
                 }
@@ -1403,6 +1525,9 @@
         function subscribeActiveSiteListeners() {
             stopSiteListeners();
             const paths = getSitePaths(window.currentProjectId);
+            const todayStr = getShiftDateStr();
+            activeShiftDate = todayStr;
+
             const cached = localStorage.getItem(getRosterCacheKey());
             window.masterRoster = cached ? sortRosterAlphabetically(JSON.parse(cached)) : [];
             window.checkedInRecords = []; window.standDownRecords = []; window.outRecords = []; window.dailyLogRecords = [];
@@ -1413,11 +1538,12 @@
                 localStorage.setItem(getRosterCacheKey(), JSON.stringify(window.masterRoster));
                 refreshAllViews();
             });
-            unsubMuster = onSnapshot(collection(db, ...paths.muster), snap => {
+            // Filtered to active shift date so Muster & Stand-Down auto-reset at 11:59 PM in the site's time zone
+            unsubMuster = onSnapshot(query(collection(db, ...paths.muster), where("dateStr", "==", todayStr)), snap => {
                 const md = []; snap.forEach(d => md.push({ id: d.id, ...d.data() }));
                 window.checkedInRecords = md; refreshAllViews();
             });
-            unsubStandDown = onSnapshot(collection(db, ...paths.standDown), snap => {
+            unsubStandDown = onSnapshot(query(collection(db, ...paths.standDown), where("dateStr", "==", todayStr)), snap => {
                 const sdd = []; snap.forEach(d => sdd.push({ id: d.id, ...d.data() }));
                 window.standDownRecords = sdd; refreshAllViews();
             });
@@ -1425,7 +1551,7 @@
                 const od = []; snap.forEach(d => od.push({ id: d.id, ...d.data() }));
                 window.outRecords = od; refreshAllViews();
             });
-            window.subscribeDailyLogsForDate(document.getElementById('logDateFilter').value || getShiftDateStr());
+            window.subscribeDailyLogsForDate(document.getElementById('logDateFilter').value || todayStr);
         }
 
         function refreshAllViews() {
@@ -1442,12 +1568,15 @@
 
             unsubProjects = onSnapshot(collection(db, ...PROJECTS_COLLECTION_PATH), async snap => {
                 if (snap.empty && auth.currentUser) {
-                    for (const p of [{ id: 'project_nova', name: 'Project Nova', createdAt: Date.now() }, { id: 'project_parrot', name: 'Project Parrot', createdAt: Date.now() }]) {
+                    for (const p of [
+                        { id: 'project_nova', name: 'Project Nova', timeZone: 'America/New_York', createdAt: Date.now() },
+                        { id: 'project_parrot', name: 'Project Parrot', timeZone: 'America/New_York', createdAt: Date.now() }
+                    ]) {
                         await setDoc(doc(db, ...PROJECTS_COLLECTION_PATH, p.id), p);
                     }
                     return;
                 }
-                const list = []; snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+                const list = []; snap.forEach(d => list.push({ id: d.id, timeZone: 'America/New_York', ...d.data() }));
                 list.sort((a, b) => a.name.localeCompare(b.name));
                 window.projects = list;
                 if (window.currentUserAccount) {
@@ -1512,15 +1641,37 @@
 
         window.dbSaveDailyLog = async r => { if (auth.currentUser) await setDoc(doc(db, ...getSitePaths().daily, r.id), r); refreshAllViews(); };
         window.dbDeleteDailyLog = async id => { window.dailyLogRecords = window.dailyLogRecords.filter(r => r.id !== id); refreshAllViews(); if (auth.currentUser) await deleteDoc(doc(db, ...getSitePaths().daily, id)).catch(() => {}); };
-        window.dbSaveMusterCheckIn = async r => { if (auth.currentUser) { const p = getSitePaths(); await setDoc(doc(db, ...p.muster, r.id), r); await deleteDoc(doc(db, ...p.out, r.id)).catch(() => {}); } };
+        window.dbSaveMusterCheckIn = async r => { if (auth.currentUser) { const p = getSitePaths(); await setDoc(doc(db, ...p.muster, r.id), r); await deleteDoc(doc(db, ...p.out, r.personId || r.id)).catch(() => {}); } };
         window.dbSaveStandDownCheckIn = async r => { if (auth.currentUser) await setDoc(doc(db, ...getSitePaths().standDown, r.id), r); };
         window.dbAddPerson = async p => { if (!getEffectivePerms().rosterEdit) return alert('No permission.'); window.masterRoster.push(p); sortRosterAlphabetically(window.masterRoster); localStorage.setItem(getRosterCacheKey(), JSON.stringify(window.masterRoster)); refreshAllViews(); if (auth.currentUser) await setDoc(doc(db, ...getSitePaths().roster, p.id), p); };
         window.dbUpdatePerson = async p => { if (!getEffectivePerms().rosterEdit) return alert('No permission.'); const i = window.masterRoster.findIndex(x => x.id === p.id); if (i !== -1) { window.masterRoster[i] = p; sortRosterAlphabetically(window.masterRoster); localStorage.setItem(getRosterCacheKey(), JSON.stringify(window.masterRoster)); refreshAllViews(); if (auth.currentUser) await setDoc(doc(db, ...getSitePaths().roster, p.id), p); } };
         window.dbRemovePerson = async id => { if (!getEffectivePerms().rosterEdit) return alert('No permission.'); window.masterRoster = window.masterRoster.filter(p => p.id !== id); localStorage.setItem(getRosterCacheKey(), JSON.stringify(window.masterRoster)); refreshAllViews(); if (auth.currentUser) await deleteDoc(doc(db, ...getSitePaths().roster, id)); };
 
+        // Live site-local clock + automatic 11:59 PM rollover watcher
         function initClock() {
-            const tick = () => { const el = document.getElementById('liveClock'); if (el) el.textContent = new Date().toLocaleTimeString('en-US', { hour12: true, hour: '2-digit', minute: '2-digit', second: '2-digit' }); };
-            tick(); setInterval(tick, 1000);
+            const tick = () => {
+                const now = new Date();
+                const tz = getActiveTimeZone();
+                const abbr = getTimeZoneAbbr(now);
+                const el = document.getElementById('liveClock');
+                if (el) {
+                    const t = now.toLocaleTimeString('en-US', { timeZone: tz, hour12: true, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                    el.textContent = `${t} ${abbr}`;
+                }
+            };
+            tick();
+            setInterval(tick, 1000);
+
+            setInterval(() => {
+                const nextShiftDate = getShiftDateStr();
+                if (activeShiftDate && nextShiftDate !== activeShiftDate) {
+                    activeShiftDate = nextShiftDate;
+                    initDateDefaults();
+                    if (!window.isWorkerOnlyMode && auth.currentUser) {
+                        subscribeActiveSiteListeners();
+                    }
+                }
+            }, 30000);
         }
 
         window.switchAppMode = function(mode) {
@@ -1673,7 +1824,7 @@
             document.getElementById('dailyDropdownList').classList.add('hidden'); document.getElementById('dailyNameSearchInput').value = '';
             document.getElementById('dailySelectedPersonName').textContent = window.dailySelectedPerson.name; document.getElementById('dailySelectedPersonCard').classList.remove('hidden');
             const ex = window.dailyLogRecords.find(r => r.personId === id && r.dateStr === getShiftDateStr()), w = document.getElementById('dailyDuplicateWarning');
-            if (ex) { document.getElementById('dailyDuplicateTimeStr').textContent = formatToMMDDYYYY(ex.dateStr) + ' ' + (ex.timestamp.split(' ')[1] || ''); w.classList.remove('hidden'); } else w.classList.add('hidden');
+            if (ex) { document.getElementById('dailyDuplicateTimeStr').textContent = ex.timestamp; w.classList.remove('hidden'); } else w.classList.add('hidden');
         };
         window.clearDailySelectedPerson = () => { window.dailySelectedPerson = null; ['dailySelectedPersonCard', 'dailyDuplicateWarning'].forEach(i => document.getElementById(i).classList.add('hidden')); document.getElementById('dailyNameSearchInput').value = ''; };
         window.submitDailyCheckIn = async () => {
@@ -1709,7 +1860,7 @@
             const tb = document.getElementById('dailyLogTableBody');
             if (!tb) return;
             tb.innerHTML = items.length === 0 ? `<tr><td colspan="5" class="p-6 text-center text-slate-500">No matching records.</td></tr>` : items.map((r, i) => r.isSigned
-                ? `<tr><td class="p-3.5 font-mono">${i + 1}</td><td class="p-3.5 font-bold">${escapeHtml(r.name)}</td><td class="p-3.5 font-mono text-xs text-amber-600">${formatToMMDDYYYY(r.dateStr)} ${r.timestamp.split(' ').slice(1).join(' ')}</td><td class="p-3.5">${r.signatureImg?.startsWith('data:') ? `<img src="${r.signatureImg}" class="h-8 max-w-[120px] bg-white border rounded p-1 object-contain">` : `<span class="text-xs font-bold text-emerald-500">[Signed]</span>`}</td><td class="p-3.5 text-right ${canEdit ? '' : 'hidden'}"><button onclick="deleteDailyLogRecord('${r.id}')" class="text-xs text-red-500 bg-red-500/10 p-2 rounded-lg">Remove</button></td></tr>`
+                ? `<tr><td class="p-3.5 font-mono">${i + 1}</td><td class="p-3.5 font-bold">${escapeHtml(r.name)}</td><td class="p-3.5 font-mono text-xs text-amber-600">${r.timestamp}</td><td class="p-3.5">${r.signatureImg?.startsWith('data:') ? `<img src="${r.signatureImg}" class="h-8 max-w-[120px] bg-white border rounded p-1 object-contain">` : `<span class="text-xs font-bold text-emerald-500">[Signed]</span>`}</td><td class="p-3.5 text-right ${canEdit ? '' : 'hidden'}"><button onclick="deleteDailyLogRecord('${r.id}')" class="text-xs text-red-500 bg-red-500/10 p-2 rounded-lg">Remove</button></td></tr>`
                 : `<tr class="bg-amber-500/5"><td class="p-3.5 font-mono">${i + 1}</td><td class="p-3.5 font-bold">${escapeHtml(r.name)}</td><td class="p-3.5 text-xs text-slate-400">---</td><td class="p-3.5"><span class="text-xs font-bold text-amber-600 bg-amber-500/10 px-2 py-1 rounded-lg">Not Signed In</span></td><td class="p-3.5 text-right ${canEdit ? '' : 'hidden'}"><span class="text-xs text-slate-400">Pending</span></td></tr>`
             ).join('');
         };
@@ -1740,7 +1891,7 @@
         window.filterMusterDropdownList = () => {
             const inp = document.getElementById('musterNameSearchInput').value.toLowerCase().trim(), list = document.getElementById('musterDropdownList');
             if (!inp) { list.classList.add('hidden'); return; }
-            const cs = new Set(window.checkedInRecords.map(c => c.id)), m = window.masterRoster.filter(p => p.name.toLowerCase().includes(inp));
+            const cs = new Set(window.checkedInRecords.map(c => c.personId || c.id)), m = window.masterRoster.filter(p => p.name.toLowerCase().includes(inp));
             list.innerHTML = m.length === 0 ? `<div class="p-4 text-center text-xs text-slate-500">No personnel found</div>` : m.map(p => `<div onclick="selectMusterPerson('${p.id}')" class="p-3 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer flex justify-between items-center"><div class="font-bold text-sm">${escapeHtml(p.name)} ${cs.has(p.id) ? `<span class="ml-2 text-xs text-emerald-500">[Accounted]</span>` : ''}</div><span class="text-xs text-slate-500">Select &rarr;</span></div>`).join('');
             list.classList.remove('hidden');
         };
@@ -1748,15 +1899,16 @@
             window.musterSelectedPerson = window.masterRoster.find(p => p.id === id); if (!window.musterSelectedPerson) return;
             document.getElementById('musterDropdownList').classList.add('hidden'); document.getElementById('musterNameSearchInput').value = '';
             document.getElementById('musterSelectedPersonName').textContent = window.musterSelectedPerson.name; document.getElementById('musterSelectedPersonCard').classList.remove('hidden');
-            const ex = window.checkedInRecords.find(c => c.id === id), w = document.getElementById('musterDuplicateWarning');
+            const ex = window.checkedInRecords.find(c => (c.personId || c.id) === id), w = document.getElementById('musterDuplicateWarning');
             if (ex) { document.getElementById('musterDuplicateTimeStr').textContent = ex.timestamp; w.classList.remove('hidden'); } else w.classList.add('hidden');
         };
         window.clearMusterSelectedPerson = () => { window.musterSelectedPerson = null; ['musterSelectedPersonCard', 'musterDuplicateWarning'].forEach(i => document.getElementById(i).classList.add('hidden')); document.getElementById('musterNameSearchInput').value = ''; };
         window.submitMusterCheckIn = async () => {
             if (!window.musterSelectedPerson) return alert('Select your name.');
             if (!musterHasSignature) return alert('Signature required.');
-            const ts = formatTimestampToMMDDYYYYTime(new Date()), rec = { id: window.musterSelectedPerson.id, name: window.musterSelectedPerson.name, timestamp: ts, signatureImg: getCompressedSignature(musterCanvas) };
-            window.checkedInRecords = window.checkedInRecords.filter(c => c.id !== rec.id); window.checkedInRecords.push(rec);
+            const now = new Date(), dateStr = getShiftDateStr(now), ts = formatTimestampToMMDDYYYYTime(now), recId = `${window.musterSelectedPerson.id}_${dateStr}`;
+            const rec = { id: recId, personId: window.musterSelectedPerson.id, name: window.musterSelectedPerson.name, dateStr, timestamp: ts, signatureImg: getCompressedSignature(musterCanvas) };
+            window.checkedInRecords = window.checkedInRecords.filter(c => c.id !== recId && c.personId !== rec.personId); window.checkedInRecords.push(rec);
             await window.dbSaveMusterCheckIn(rec); refreshAllViews();
             document.getElementById('musterConfirmName').textContent = rec.name; document.getElementById('musterConfirmTime').textContent = ts;
             document.getElementById('musterSuccessOverlay').classList.remove('hidden');
@@ -1785,7 +1937,7 @@
         window.renderAdminTables = () => {
             const mb = document.getElementById('missingTableBody'); if (!mb) return;
             const sIds = new Set(window.dailyLogRecords.filter(r => r.dateStr === getShiftDateStr()).map(r => r.personId));
-            const cIds = new Set(window.checkedInRecords.map(c => c.id)), oIds = new Set(window.outRecords.map(o => o.id));
+            const cIds = new Set(window.checkedInRecords.map(c => c.personId || c.id)), oIds = new Set(window.outRecords.map(o => o.id));
             const ms = (document.getElementById('missingSearchInput')?.value || '').toLowerCase().trim();
             const cs = (document.getElementById('checkedSearchInput')?.value || '').toLowerCase().trim();
             const os = (document.getElementById('outSearchInput')?.value || '').toLowerCase().trim();
@@ -1800,7 +1952,13 @@
             const ol = window.masterRoster.filter(p => (!sIds.has(p.id) || oIds.has(p.id)) && p.name.toLowerCase().includes(os));
             document.getElementById('outTableBody').innerHTML = ol.length === 0 ? `<tr><td colspan="3" class="p-6 text-center text-slate-500">None absent.</td></tr>` : ol.map((p, i) => `<tr><td class="p-3.5 font-mono">${i + 1}</td><td class="p-3.5 font-bold">${escapeHtml(p.name)}</td><td class="p-3.5 text-right"><button onclick="adminManualMusterCheckIn('${p.id}')" class="bg-emerald-600/10 text-emerald-700 px-3 py-1.5 rounded-lg text-xs font-bold">Manual Check-In</button></td></tr>`).join('');
         };
-        window.adminManualMusterCheckIn = async id => { const p = window.masterRoster.find(x => x.id === id); if (!p) return; const r = { id: p.id, name: p.name, timestamp: formatTimestampToMMDDYYYYTime(new Date()), signatureImg: '[Admin Verified]' }; window.checkedInRecords = window.checkedInRecords.filter(c => c.id !== p.id); window.checkedInRecords.push(r); await window.dbSaveMusterCheckIn(r); refreshAllViews(); };
+        window.adminManualMusterCheckIn = async id => {
+            const p = window.masterRoster.find(x => x.id === id); if (!p) return;
+            const now = new Date(), dateStr = getShiftDateStr(now), recId = `${p.id}_${dateStr}`;
+            const r = { id: recId, personId: p.id, name: p.name, dateStr, timestamp: formatTimestampToMMDDYYYYTime(now), signatureImg: '[Admin Verified]' };
+            window.checkedInRecords = window.checkedInRecords.filter(c => c.id !== recId && c.personId !== p.id); window.checkedInRecords.push(r);
+            await window.dbSaveMusterCheckIn(r); refreshAllViews();
+        };
         window.removeCheckInRecord = async id => { if (confirm('Undo check-in?')) { window.checkedInRecords = window.checkedInRecords.filter(c => c.id !== id); refreshAllViews(); if (auth.currentUser) await deleteDoc(doc(db, ...getSitePaths().muster, id)).catch(() => {}); } };
 
         // --- STAND-DOWN ---
@@ -1815,7 +1973,7 @@
         window.filterStandDownDropdownList = () => {
             const inp = document.getElementById('standDownNameSearchInput').value.toLowerCase().trim(), list = document.getElementById('standDownDropdownList');
             if (!inp) { list.classList.add('hidden'); return; }
-            const checkedSet = new Set(window.standDownRecords.map(r => r.id));
+            const checkedSet = new Set(window.standDownRecords.map(r => r.personId || r.id));
             const matches = getStandDownEligibleRoster().filter(p => p.name.toLowerCase().includes(inp));
             list.innerHTML = matches.length === 0 ? `<div class="p-4 text-center text-xs text-slate-500">No matching signed-in personnel found for today.</div>` : matches.map(p => `<div onclick="selectStandDownPerson('${p.id}', '${escapeHtml(p.name).replace(/'/g, "\\'")}')" class="p-3 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer flex justify-between items-center"><div class="font-bold text-sm">${escapeHtml(p.name)} ${checkedSet.has(p.id) ? `<span class="ml-2 text-xs text-emerald-500">[Attended]</span>` : ''}</div><span class="text-xs text-slate-500">Select &rarr;</span></div>`).join('');
             list.classList.remove('hidden');
@@ -1824,15 +1982,16 @@
             window.standDownSelectedPerson = { id, name };
             document.getElementById('standDownDropdownList').classList.add('hidden'); document.getElementById('standDownNameSearchInput').value = '';
             document.getElementById('standDownSelectedPersonName').textContent = name; document.getElementById('standDownSelectedPersonCard').classList.remove('hidden');
-            const ex = window.standDownRecords.find(r => r.id === id), w = document.getElementById('standDownDuplicateWarning');
+            const ex = window.standDownRecords.find(r => (r.personId || r.id) === id), w = document.getElementById('standDownDuplicateWarning');
             if (ex) { document.getElementById('standDownDuplicateTimeStr').textContent = ex.timestamp; w.classList.remove('hidden'); } else w.classList.add('hidden');
         };
         window.clearStandDownSelectedPerson = () => { window.standDownSelectedPerson = null; ['standDownSelectedPersonCard', 'standDownDuplicateWarning'].forEach(i => document.getElementById(i).classList.add('hidden')); document.getElementById('standDownNameSearchInput').value = ''; };
         window.submitStandDownCheckIn = async () => {
             if (!window.standDownSelectedPerson) return alert('Select your name.');
             if (!standDownHasSignature) return alert('Signature required.');
-            const ts = formatTimestampToMMDDYYYYTime(new Date()), rec = { id: window.standDownSelectedPerson.id, name: window.standDownSelectedPerson.name, timestamp: ts, signatureImg: getCompressedSignature(standDownCanvas) };
-            window.standDownRecords = window.standDownRecords.filter(r => r.id !== rec.id); window.standDownRecords.push(rec);
+            const now = new Date(), dateStr = getShiftDateStr(now), ts = formatTimestampToMMDDYYYYTime(now), recId = `${window.standDownSelectedPerson.id}_${dateStr}`;
+            const rec = { id: recId, personId: window.standDownSelectedPerson.id, name: window.standDownSelectedPerson.name, dateStr, timestamp: ts, signatureImg: getCompressedSignature(standDownCanvas) };
+            window.standDownRecords = window.standDownRecords.filter(r => r.id !== recId && r.personId !== rec.personId); window.standDownRecords.push(rec);
             await window.dbSaveStandDownCheckIn(rec); refreshAllViews();
             document.getElementById('standDownConfirmName').textContent = rec.name; document.getElementById('standDownConfirmTime').textContent = ts;
             document.getElementById('standDownSuccessOverlay').classList.remove('hidden');
@@ -1842,7 +2001,7 @@
 
         window.renderStandDownDashboard = () => {
             const eligible = getStandDownEligibleRoster();
-            const checkedIds = new Set(window.standDownRecords.map(r => r.id));
+            const checkedIds = new Set(window.standDownRecords.map(r => r.personId || r.id));
             const allMissing = eligible.filter(p => !checkedIds.has(p.id));
             const tot = eligible.length, chk = window.standDownRecords.length, miss = allMissing.length, pct = tot > 0 ? Math.round((chk / tot) * 100) : 0;
             document.getElementById('sdStatTotal').textContent = tot; document.getElementById('sdStatCheckedIn').textContent = chk;
@@ -1863,17 +2022,23 @@
                 ? `<tr><td colspan="5" class="p-6 text-center text-slate-500">No stand-down check-ins matching search.</td></tr>`
                 : filteredChecked.map((r, i) => `<tr><td class="p-3.5 font-mono">${i + 1}</td><td class="p-3.5 font-bold">${escapeHtml(r.name)}</td><td class="p-3.5 font-mono text-xs text-indigo-600">${r.timestamp}</td><td class="p-3.5">${r.signatureImg?.startsWith('data:') ? `<img src="${r.signatureImg}" class="h-8 max-w-[120px] bg-white border rounded p-1 object-contain">` : `<span class="text-xs font-bold text-emerald-500">${r.signatureImg || '[Verified]'}</span>`}</td><td class="p-3.5 text-right"><button onclick="removeStandDownRecord('${r.id}')" class="text-xs text-red-500 bg-red-500/10 p-2 rounded-lg">Undo</button></td></tr>`).join('');
         };
-        window.adminManualStandDownCheckIn = async (id, name) => { const r = { id, name, timestamp: formatTimestampToMMDDYYYYTime(new Date()), signatureImg: '[Admin Verified]' }; window.standDownRecords = window.standDownRecords.filter(x => x.id !== id); window.standDownRecords.push(r); await window.dbSaveStandDownCheckIn(r); refreshAllViews(); };
+        window.adminManualStandDownCheckIn = async (id, name) => {
+            const now = new Date(), dateStr = getShiftDateStr(now), recId = `${id}_${dateStr}`;
+            const r = { id: recId, personId: id, name, dateStr, timestamp: formatTimestampToMMDDYYYYTime(now), signatureImg: '[Admin Verified]' };
+            window.standDownRecords = window.standDownRecords.filter(x => x.id !== recId && x.personId !== id); window.standDownRecords.push(r);
+            await window.dbSaveStandDownCheckIn(r); refreshAllViews();
+        };
         window.removeStandDownRecord = async id => { if (confirm('Undo stand-down check-in?')) { window.standDownRecords = window.standDownRecords.filter(x => x.id !== id); refreshAllViews(); if (auth.currentUser) await deleteDoc(doc(db, ...getSitePaths().standDown, id)).catch(() => {}); } };
         window.confirmResetStandDownSession = async () => {
             if (!getEffectivePerms().standDownReset) return alert('No permission to reset stand-down sessions.');
-            if (confirm(`RESET Safety Stand-Down records for ${getActiveProjectName()}?`)) {
+            if (confirm(`RESET today's Safety Stand-Down records for ${getActiveProjectName()}?`)) {
+                const todayStr = getShiftDateStr();
                 window.standDownRecords = []; refreshAllViews();
-                if (auth.currentUser) { const s = await getDocs(collection(db, ...getSitePaths().standDown)); s.forEach(d => deleteDoc(doc(db, ...getSitePaths().standDown, d.id))); }
+                if (auth.currentUser) { const s = await getDocs(query(collection(db, ...getSitePaths().standDown), where("dateStr", "==", todayStr))); s.forEach(d => deleteDoc(doc(db, ...getSitePaths().standDown, d.id))); }
             }
         };
 
-        // --- PRINTING ---
+        // --- PRINTING (INCLUDES TIME ZONE ON GENERATED LINE) ---
         function formatPrintSig(sig, fb = '[Signed ✓]', force = false) {
             if ((force || document.getElementById('printIncludeSignatures')?.checked) && sig?.startsWith('data:')) return `<img src="${sig}" class="print-sig-img">`;
             return `<span style="font-weight: bold; color: #059669;">${sig && !sig.startsWith('data:') ? escapeHtml(sig) : fb}</span>`;
@@ -1881,67 +2046,73 @@
         window.printDailyMetricReport = cat => {
             if (!getEffectivePerms().dailyReports) return;
             const df = document.getElementById('logDateFilter').value, ds = formatToMMDDYYYY(df);
-            const timeStr = new Date().toLocaleTimeString('en-US', { hour12: true, hour: '2-digit', minute: '2-digit' });
             const signed = sortRosterAlphabetically([...window.dailyLogRecords.filter(r => r.dateStr === df)]);
             const sIds = new Set(signed.map(r => r.personId)), miss = window.masterRoster.filter(p => !sIds.has(p.id));
-            document.getElementById('printTimestamp').textContent = `${ds} ${timeStr}`;
+            document.getElementById('printTimestamp').textContent = formatTimestampToMMDDYYYYTime(new Date());
             document.getElementById('printReportSiteName').textContent = getActiveProjectName();
             document.getElementById('printReportSubtitle').textContent = "Daily Sign-In Log";
             document.getElementById('printSummaryMetricsHeader').classList.add('hidden');
             const tb = document.getElementById('printDynamicTableBody'), hr = document.getElementById('printTableHeaderRow');
             document.getElementById('printReportTitle').textContent = "Daily Sign-In Report";
-            document.getElementById('printReportSectionTitle').textContent = `DATE: ${ds}`;
+            document.getElementById('printReportSectionTitle').textContent = `DATE: ${ds} (${getTimeZoneAbbr()})`;
             document.getElementById('printReportRecordCount').textContent = cat === 'signed' ? signed.length : cat === 'missing' ? miss.length : window.masterRoster.length;
-            hr.innerHTML = `<th style="width:28px;text-align:center;">#</th><th style="width:250px;">Full Name</th><th style="width:150px;">Timestamp</th><th style="text-align:center;">Signature / Status</th>`;
+            hr.innerHTML = `<th style="width:28px;text-align:center;">#</th><th style="width:250px;">Full Name</th><th style="width:170px;">Timestamp</th><th style="text-align:center;">Signature / Status</th>`;
             const list = cat === 'signed' ? signed : cat === 'missing' ? miss : window.masterRoster;
             tb.innerHTML = list.map((p, i) => {
                 const rec = cat === 'signed' ? p : signed.find(r => r.personId === p.id);
-                return `<tr><td style="text-align:center;font-weight:bold;">${i + 1}</td><td style="font-weight:700;">${escapeHtml(p.name)}</td><td style="font-family:monospace;">${rec ? ds + ' ' + rec.timestamp.split(' ').slice(1).join(' ') : '---'}</td><td style="text-align:center;">${rec ? formatPrintSig(rec.signatureImg) : '<span style="color:#DC2626;font-weight:bold;">[Not Signed In]</span>'}</td></tr>`;
+                return `<tr><td style="text-align:center;font-weight:bold;">${i + 1}</td><td style="font-weight:700;">${escapeHtml(p.name)}</td><td style="font-family:monospace;">${rec ? rec.timestamp : '---'}</td><td style="text-align:center;">${rec ? formatPrintSig(rec.signatureImg) : '<span style="color:#DC2626;font-weight:bold;">[Not Signed In]</span>'}</td></tr>`;
             }).join('');
             window.print();
         };
         window.printMusterMetricReport = cat => {
             if (!getEffectivePerms().musterAdmin) return;
             const now = new Date(), ds = formatToMMDDYYYY(now);
-            const timeStr = now.toLocaleTimeString('en-US', { hour12: true, hour: '2-digit', minute: '2-digit' });
             const sIds = new Set(window.dailyLogRecords.filter(r => r.dateStr === getShiftDateStr()).map(r => r.personId)), oIds = new Set(window.outRecords.map(o => o.id));
             const exp = window.masterRoster.filter(p => sIds.has(p.id) && !oIds.has(p.id)), chk = sortRosterAlphabetically([...window.checkedInRecords]);
-            const checkedIds = new Set(chk.map(c => c.id)), miss = exp.filter(p => !checkedIds.has(p.id));
-            document.getElementById('printTimestamp').textContent = `${ds} ${timeStr}`;
+            const checkedIds = new Set(chk.map(c => c.personId || c.id)), miss = exp.filter(p => !checkedIds.has(p.id));
+            document.getElementById('printTimestamp').textContent = formatTimestampToMMDDYYYYTime(now);
             document.getElementById('printReportSiteName').textContent = getActiveProjectName();
             document.getElementById('printReportSubtitle').textContent = "Emergency Muster Log";
             document.getElementById('printSummaryMetricsHeader').classList.add('hidden');
             document.getElementById('printReportTitle').textContent = "Emergency Muster Report";
+            document.getElementById('printReportSectionTitle').textContent = `DATE: ${ds} (${getTimeZoneAbbr()})`;
             document.getElementById('printReportRecordCount').textContent = cat === 'checked' ? chk.length : cat === 'missing' ? miss.length : exp.length;
-            document.getElementById('printTableHeaderRow').innerHTML = `<th style="width:28px;text-align:center;">#</th><th style="width:250px;">Full Name</th><th style="width:150px;">Check-In Time</th><th style="text-align:center;">Signature / Status</th>`;
+            document.getElementById('printTableHeaderRow').innerHTML = `<th style="width:28px;text-align:center;">#</th><th style="width:250px;">Full Name</th><th style="width:170px;">Check-In Time</th><th style="text-align:center;">Signature / Status</th>`;
             const list = cat === 'checked' ? chk : cat === 'missing' ? miss : exp;
             document.getElementById('printDynamicTableBody').innerHTML = list.map((p, i) => {
-                const rec = cat === 'checked' ? p : chk.find(c => c.id === p.id);
-                return `<tr><td style="text-align:center;font-weight:bold;">${i + 1}</td><td style="font-weight:700;">${escapeHtml(p.name)}</td><td style="font-family:monospace;">${rec ? ds + ' ' + rec.timestamp.split(' ').slice(1).join(' ') : '---'}</td><td style="text-align:center;">${rec ? formatPrintSig(rec.signatureImg, '[ACCOUNTED]', true) : '<span style="color:#DC2626;font-weight:bold;">[MISSING]</span>'}</td></tr>`;
+                const rec = cat === 'checked' ? p : chk.find(c => (c.personId || c.id) === p.id);
+                return `<tr><td style="text-align:center;font-weight:bold;">${i + 1}</td><td style="font-weight:700;">${escapeHtml(p.name)}</td><td style="font-family:monospace;">${rec ? rec.timestamp : '---'}</td><td style="text-align:center;">${rec ? formatPrintSig(rec.signatureImg, '[ACCOUNTED]', true) : '<span style="color:#DC2626;font-weight:bold;">[MISSING]</span>'}</td></tr>`;
             }).join('');
             window.print();
         };
         window.printStandDownReport = cat => {
             if (!getEffectivePerms().standDownAdmin) return;
             const now = new Date(), ds = formatToMMDDYYYY(now);
-            const timeStr = now.toLocaleTimeString('en-US', { hour12: true, hour: '2-digit', minute: '2-digit' });
             const elig = getStandDownEligibleRoster(), chk = sortRosterAlphabetically([...window.standDownRecords]);
-            const checkedIds = new Set(chk.map(r => r.id)), miss = elig.filter(p => !checkedIds.has(p.id));
-            document.getElementById('printTimestamp').textContent = `${ds} ${timeStr}`;
+            const checkedIds = new Set(chk.map(r => r.personId || r.id)), miss = elig.filter(p => !checkedIds.has(p.id));
+            document.getElementById('printTimestamp').textContent = formatTimestampToMMDDYYYYTime(now);
             document.getElementById('printReportSiteName').textContent = getActiveProjectName();
             document.getElementById('printReportSubtitle').textContent = "Safety Stand-Down Attendance Log";
             document.getElementById('printSummaryMetricsHeader').classList.add('hidden');
             document.getElementById('printReportTitle').textContent = "Safety Stand-Down Report";
+            document.getElementById('printReportSectionTitle').textContent = `DATE: ${ds} (${getTimeZoneAbbr()})`;
             document.getElementById('printReportRecordCount').textContent = cat === 'checked' ? chk.length : cat === 'missing' ? miss.length : elig.length;
-            document.getElementById('printTableHeaderRow').innerHTML = `<th style="width:28px;text-align:center;">#</th><th style="width:250px;">Full Name</th><th style="width:150px;">Time</th><th style="text-align:center;">Signature / Status</th>`;
+            document.getElementById('printTableHeaderRow').innerHTML = `<th style="width:28px;text-align:center;">#</th><th style="width:250px;">Full Name</th><th style="width:170px;">Time</th><th style="text-align:center;">Signature / Status</th>`;
             const list = cat === 'checked' ? chk : cat === 'missing' ? miss : elig;
             document.getElementById('printDynamicTableBody').innerHTML = list.map((p, i) => {
-                const rec = cat === 'checked' ? p : chk.find(c => c.id === p.id);
-                return `<tr><td style="text-align:center;font-weight:bold;">${i + 1}</td><td style="font-weight:700;">${escapeHtml(p.name)}</td><td style="font-family:monospace;">${rec ? ds + ' ' + rec.timestamp.split(' ').slice(1).join(' ') : '---'}</td><td style="text-align:center;">${rec ? formatPrintSig(rec.signatureImg, '[ATTENDED]', true) : '<span style="color:#DC2626;font-weight:bold;">[MISSING]</span>'}</td></tr>`;
+                const rec = cat === 'checked' ? p : chk.find(c => (c.personId || c.id) === p.id);
+                return `<tr><td style="text-align:center;font-weight:bold;">${i + 1}</td><td style="font-weight:700;">${escapeHtml(p.name)}</td><td style="font-family:monospace;">${rec ? rec.timestamp : '---'}</td><td style="text-align:center;">${rec ? formatPrintSig(rec.signatureImg, '[ATTENDED]', true) : '<span style="color:#DC2626;font-weight:bold;">[MISSING]</span>'}</td></tr>`;
             }).join('');
             window.print();
         };
-        window.confirmResetMusterSession = async () => { if (!getEffectivePerms().musterReset) return alert('No permission.'); if (confirm(`RESET LIVE MUSTER SESSION for ${getActiveProjectName()}?`)) { window.checkedInRecords = []; refreshAllViews(); if (auth.currentUser) { const s = await getDocs(collection(db, ...getSitePaths().muster)); s.forEach(d => deleteDoc(doc(db, ...getSitePaths().muster, d.id))); } } };
+        window.confirmResetMusterSession = async () => {
+            if (!getEffectivePerms().musterReset) return alert('No permission.');
+            if (confirm(`RESET today's LIVE MUSTER SESSION for ${getActiveProjectName()}?`)) {
+                const todayStr = getShiftDateStr();
+                window.checkedInRecords = []; refreshAllViews();
+                if (auth.currentUser) { const s = await getDocs(query(collection(db, ...getSitePaths().muster), where("dateStr", "==", todayStr))); s.forEach(d => deleteDoc(doc(db, ...getSitePaths().muster, d.id))); }
+            }
+        };
         function escapeHtml(str) { return str ? str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;") : ''; }
     </script>
 </body>
