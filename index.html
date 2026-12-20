@@ -49,7 +49,7 @@
             .print-only {
                 display: block !important;
                 width: 100% !important;
-                padding: 0.6in 0.55in !important;
+                padding: 0.4in 0.5in 0.4in 0.5in !important;
                 margin: 0 !important;
             }
             html, body {
@@ -58,8 +58,20 @@
                 margin: 0 !important;
                 padding: 0 !important;
                 width: 100% !important;
-                font-size: 8.5px !important;
-                line-height: 1.2 !important;
+                font-size: 8px !important;
+                line-height: 1.1 !important;
+            }
+            #printReportTitle {
+                font-size: 18px !important;
+                line-height: 1.1 !important;
+                margin-bottom: 2px !important;
+            }
+            #printTimestamp, #printReportSectionTitle, #printReportRecordCount {
+                font-size: 10px !important;
+            }
+            .print-header-meta {
+                font-size: 10px !important;
+                line-height: 1.25 !important;
             }
             .print-compact-table {
                 width: 100% !important;
@@ -68,10 +80,10 @@
             }
             .print-compact-table th,
             .print-compact-table td {
-                padding: 3px 5px !important;
+                padding: 1.5px 4px !important;
                 border: 1px solid #000 !important;
-                font-size: 8px !important;
-                line-height: 1.15 !important;
+                font-size: 7.5px !important;
+                line-height: 1.05 !important;
                 word-wrap: break-word !important;
             }
             .print-compact-table th {
@@ -79,9 +91,15 @@
                 font-weight: 800 !important;
                 text-transform: uppercase !important;
             }
+            .print-page-spacer td {
+                border: none !important;
+                background: transparent !important;
+                height: 0.35in !important;
+                padding: 0 !important;
+            }
             .print-sig-img {
-                height: 18px !important;
-                max-width: 100px !important;
+                height: 13px !important;
+                max-width: 90px !important;
                 object-fit: contain !important;
                 display: block !important;
                 margin: 0 auto !important;
@@ -594,7 +612,6 @@
                     <span class="bg-purple-500/10 border border-purple-500/30 text-purple-600 dark:text-purple-300 text-xs font-bold px-3 py-1.5 rounded-xl">Main Admin Portal</span>
                 </div>
 
-                <!-- 1. PROJECTS (WITH TIME ZONE SELECTOR & EDIT) -->
                 <div class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl p-5 space-y-4">
                     <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
                         <h3 class="font-bold text-slate-900 dark:text-white text-base flex items-center gap-2"><i data-lucide="map-pin" class="w-5 h-5 text-amber-500"></i> <span>Job Sites / Projects (<span id="projectsCount">0</span>)</span></h3>
@@ -615,7 +632,6 @@
                     <div id="projectsListContainer" class="flex flex-wrap gap-2"></div>
                 </div>
 
-                <!-- 2. CREATE NEW USER -->
                 <div class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl p-5 space-y-4">
                     <h3 class="font-bold text-slate-900 dark:text-white text-base flex items-center gap-2"><i data-lucide="user-plus" class="w-5 h-5 text-purple-500"></i> <span>Create New User Account</span></h3>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -630,7 +646,6 @@
                     <button onclick="createNewUserAccount()" class="w-full bg-purple-600 hover:bg-purple-500 text-white font-bold py-3 rounded-xl transition flex items-center justify-center gap-2"><i data-lucide="user-plus" class="w-4 h-4"></i> Create User Account</button>
                 </div>
 
-                <!-- 3. CLEAN REGISTERED USERS LIST -->
                 <div class="space-y-3">
                     <h3 class="font-bold text-slate-900 dark:text-white text-base">Registered App Users (<span id="userAccountCount">0</span>)</h3>
                     <div class="border border-slate-200 dark:border-slate-700 rounded-2xl overflow-hidden bg-white dark:bg-slate-900 overflow-x-auto">
@@ -669,7 +684,6 @@
 
                 <input type="hidden" id="editUserIdInput">
 
-                <!-- Account Info Card -->
                 <div class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl p-5 space-y-4">
                     <h3 class="font-bold text-slate-900 dark:text-white text-base flex items-center gap-2"><i data-lucide="user-cog" class="w-5 h-5 text-purple-500"></i> Account Information & Credentials</h3>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -692,14 +706,12 @@
                     </div>
                 </div>
 
-                <!-- Assigned Job Sites Card -->
                 <div class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl p-5 space-y-3">
                     <h3 class="font-bold text-slate-900 dark:text-white text-base flex items-center gap-2"><i data-lucide="map-pin" class="w-5 h-5 text-amber-500"></i> Assigned Job Sites</h3>
                     <p id="detailAllSitesNote" class="hidden text-xs text-emerald-600 dark:text-emerald-400 font-semibold">This main admin account automatically has access to all job sites.</p>
                     <div id="detailUserSitesContainer" class="flex flex-wrap gap-3 bg-white dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800 text-sm"></div>
                 </div>
 
-                <!-- Granular Permissions Grid -->
                 <div class="space-y-3">
                     <h3 class="font-bold text-slate-900 dark:text-white text-base flex items-center gap-2"><i data-lucide="lock" class="w-5 h-5 text-cyan-500"></i> Screen & Module Permissions</h3>
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -795,17 +807,17 @@
         </div>
     </div>
 
-    <!-- PRINT REPORT TEMPLATE (8.5x11" Safe Margins, No Browser Footer) -->
+    <!-- PRINT REPORT TEMPLATE (8.5x11" Safe Margins, Compact Rows, Larger Top Text, No Browser Footer) -->
     <div class="hidden print-only text-black">
-        <div class="border-b border-black pb-2 mb-3 flex justify-between items-center">
+        <div class="border-b border-black pb-2 mb-2.5 flex justify-between items-end">
             <div>
-                <h1 id="printReportTitle" class="text-lg font-black tracking-tight uppercase">SITE REPORT</h1>
-                <p class="text-xs font-semibold">Generated: <span id="printTimestamp"></span></p>
+                <h1 id="printReportTitle" class="font-black tracking-tight uppercase">SITE REPORT</h1>
+                <p class="print-header-meta font-semibold">Generated: <span id="printTimestamp"></span></p>
             </div>
-            <div class="text-right">
-                <div class="text-xs font-black uppercase">Plateau Excavation</div>
-                <div id="printReportSiteName" class="text-[11px] font-bold">Project Nova</div>
-                <div id="printReportSubtitle" class="text-[9px] text-gray-600 uppercase tracking-wide">Job Site Log</div>
+            <div class="text-right print-header-meta">
+                <div class="font-black uppercase" style="font-size: 12px;">Plateau Excavation</div>
+                <div id="printReportSiteName" class="font-bold" style="font-size: 11px;">Project Nova</div>
+                <div id="printReportSubtitle" class="text-gray-600 uppercase tracking-wide" style="font-size: 8.5px;">Job Site Log</div>
             </div>
         </div>
         <div id="printSummaryMetricsHeader" class="hidden flex justify-between items-center mb-2 border border-black px-2 py-1 bg-gray-100 font-bold text-[10px]">
@@ -815,11 +827,12 @@
             <div>TURNOUT RATE: <span id="printPercentStat">0%</span></div>
         </div>
         <div class="flex justify-between items-center mb-1.5 border-b border-black/30 pb-1">
-            <h2 id="printReportSectionTitle" class="text-xs font-bold uppercase tracking-wide">PERSONNEL REPORT</h2>
-            <div class="text-xs font-bold">COUNT: <span id="printReportRecordCount">0</span></div>
+            <h2 id="printReportSectionTitle" class="font-bold uppercase tracking-wide" style="font-size: 10px;">PERSONNEL REPORT</h2>
+            <div class="font-bold" style="font-size: 10px;">COUNT: <span id="printReportRecordCount">0</span></div>
         </div>
         <table class="print-compact-table mb-4">
             <thead>
+                <tr class="print-page-spacer"><td colspan="4"></td></tr>
                 <tr id="printTableHeaderRow">
                     <th style="width: 30px; text-align: center;">#</th>
                     <th style="width: 38%;">Full Name</th>
@@ -999,7 +1012,7 @@
             const wl = document.getElementById('workerSiteSubtitle');
             if (wl) wl.textContent = `Plateau Excavation // ${siteName} (${abbr})`;
             const curDate = document.getElementById('currentDateDisplay');
-            if (curDate) curDate.textContent = `${formatToMMDDYYYY(getShiftDateStr())} (${abbr})`;
+            if (curDate) curDate.textContent = `${formatToMMDDYYYY(getShiftDateStr())}`;
         }
 
         window.toggleThemeMode = function() {
@@ -1158,7 +1171,7 @@
             }
         }
 
-        // --- PROJECTS ADMIN (ADD, EDIT, DELETE WITH TIME ZONE) ---
+        // --- PROJECTS ADMIN ---
         window.createNewProject = async function() {
             if (window.currentUserAccount?.email !== MAIN_ADMIN_EMAIL) return alert('Unauthorized.');
             const nameInput = document.getElementById('newProjectNameInput');
@@ -1517,7 +1530,7 @@
         function initDateDefaults() {
             const todayStr = getShiftDateStr();
             document.getElementById('logDateFilter').value = todayStr;
-            document.getElementById('currentDateDisplay').textContent = `${formatToMMDDYYYY(todayStr)} (${getTimeZoneAbbr()})`;
+            document.getElementById('currentDateDisplay').textContent = `${formatToMMDDYYYY(todayStr)}`;
         }
 
         window.setTodayDateFilter = function() {
@@ -2098,7 +2111,7 @@
             }
         };
 
-        // --- PRINTING (8.5x11" SAFE MARGINS, CLEAN DATE, NO BROWSER FOOTER) ---
+        // --- PRINTING ---
         function formatPrintSig(sig, fb = '[Signed ✓]', force = false) {
             if ((force || document.getElementById('printIncludeSignatures')?.checked) && sig?.startsWith('data:')) return `<img src="${sig}" class="print-sig-img">`;
             return `<span style="font-weight: bold; color: #059669;">${sig && !sig.startsWith('data:') ? escapeHtml(sig) : fb}</span>`;
