@@ -33,11 +33,11 @@
         ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 4px; }
 
         @media print {
-            @page { size: letter portrait; margin: 0.3in; }
+            @page { size: letter portrait; margin: 0; }
             * { font-family: Arial, Helvetica, sans-serif !important; transition: none !important; animation: none !important; }
             .no-print, header, main, footer, #startupLockModal, #dailySuccessOverlay, #musterSuccessOverlay, #standDownSuccessOverlay, #qrModal { display: none !important; }
             .print-only { display: block !important; }
-            body { background: white !important; color: black !important; margin: 0 !important; padding: 0 !important; font-size: 8.5px !important; line-height: 1.15 !important; }
+            body { background: white !important; color: black !important; margin: 0 !important; padding: 0.35in !important; font-size: 8.5px !important; line-height: 1.15 !important; }
             .print-compact-table { width: 100% !important; border-collapse: collapse !important; }
             .print-compact-table th, .print-compact-table td { padding: 2px 4px !important; border: 1px solid #000 !important; font-size: 8px !important; line-height: 1.1 !important; }
             .print-compact-table th { background-color: #f1f5f9 !important; font-weight: 800 !important; text-transform: uppercase !important; }
@@ -713,7 +713,11 @@
     <div class="hidden print-only p-2 text-black">
         <div class="border-b border-black pb-2 mb-3 flex justify-between items-center">
             <div><h1 id="printReportTitle" class="text-lg font-black tracking-tight uppercase">SITE REPORT</h1><p class="text-xs font-semibold">Generated: <span id="printTimestamp"></span></p></div>
-            <div class="text-right"><div id="printReportSiteName" class="text-xs font-bold">Project Nova</div><div id="printReportSubtitle" class="text-[9px] text-gray-600 uppercase tracking-wide">Job Site Log</div></div>
+            <div class="text-right">
+                <div class="text-xs font-black uppercase">Plateau Excavation</div>
+                <div id="printReportSiteName" class="text-[11px] font-bold">Project Nova</div>
+                <div id="printReportSubtitle" class="text-[9px] text-gray-600 uppercase tracking-wide">Job Site Log</div>
+            </div>
         </div>
         <div id="printSummaryMetricsHeader" class="hidden flex justify-between items-center mb-2 border border-black px-2 py-1 bg-gray-100 font-bold text-[10px]">
             <div>ROSTER / EXPECTED: <span id="printTotalStat">0</span></div><div>SIGNED IN / ACCOUNTED: <span id="printSignedStat">0</span></div><div>NOT SIGNED IN / MISSING: <span id="printMissingStat">0</span></div><div>TURNOUT RATE: <span id="printPercentStat">0%</span></div>
@@ -1877,12 +1881,15 @@
         window.printDailyMetricReport = cat => {
             if (!getEffectivePerms().dailyReports) return;
             const df = document.getElementById('logDateFilter').value, ds = formatToMMDDYYYY(df);
+            const timeStr = new Date().toLocaleTimeString('en-US', { hour12: true, hour: '2-digit', minute: '2-digit' });
             const signed = sortRosterAlphabetically([...window.dailyLogRecords.filter(r => r.dateStr === df)]);
             const sIds = new Set(signed.map(r => r.personId)), miss = window.masterRoster.filter(p => !sIds.has(p.id));
-            document.getElementById('printTimestamp').textContent = ds; document.getElementById('printReportSiteName').textContent = getActiveProjectName();
-            document.getElementById('printReportSubtitle').textContent = "Daily Sign-In Log"; document.getElementById('printSummaryMetricsHeader').classList.add('hidden');
+            document.getElementById('printTimestamp').textContent = `${ds} ${timeStr}`;
+            document.getElementById('printReportSiteName').textContent = getActiveProjectName();
+            document.getElementById('printReportSubtitle').textContent = "Daily Sign-In Log";
+            document.getElementById('printSummaryMetricsHeader').classList.add('hidden');
             const tb = document.getElementById('printDynamicTableBody'), hr = document.getElementById('printTableHeaderRow');
-            document.getElementById('printReportTitle').textContent = `DAILY ${cat.toUpperCase()} REPORT`;
+            document.getElementById('printReportTitle').textContent = "Daily Sign-In Report";
             document.getElementById('printReportSectionTitle').textContent = `DATE: ${ds}`;
             document.getElementById('printReportRecordCount').textContent = cat === 'signed' ? signed.length : cat === 'missing' ? miss.length : window.masterRoster.length;
             hr.innerHTML = `<th style="width:28px;text-align:center;">#</th><th style="width:250px;">Full Name</th><th style="width:150px;">Timestamp</th><th style="text-align:center;">Signature / Status</th>`;
@@ -1895,12 +1902,16 @@
         };
         window.printMusterMetricReport = cat => {
             if (!getEffectivePerms().musterAdmin) return;
-            const ds = formatToMMDDYYYY(new Date()), sIds = new Set(window.dailyLogRecords.filter(r => r.dateStr === getShiftDateStr()).map(r => r.personId)), oIds = new Set(window.outRecords.map(o => o.id));
+            const now = new Date(), ds = formatToMMDDYYYY(now);
+            const timeStr = now.toLocaleTimeString('en-US', { hour12: true, hour: '2-digit', minute: '2-digit' });
+            const sIds = new Set(window.dailyLogRecords.filter(r => r.dateStr === getShiftDateStr()).map(r => r.personId)), oIds = new Set(window.outRecords.map(o => o.id));
             const exp = window.masterRoster.filter(p => sIds.has(p.id) && !oIds.has(p.id)), chk = sortRosterAlphabetically([...window.checkedInRecords]);
             const checkedIds = new Set(chk.map(c => c.id)), miss = exp.filter(p => !checkedIds.has(p.id));
-            document.getElementById('printTimestamp').textContent = ds; document.getElementById('printReportSiteName').textContent = getActiveProjectName();
-            document.getElementById('printReportSubtitle').textContent = "Emergency Muster Log"; document.getElementById('printSummaryMetricsHeader').classList.add('hidden');
-            document.getElementById('printReportTitle').textContent = `EMERGENCY MUSTER ${cat.toUpperCase()} REPORT`;
+            document.getElementById('printTimestamp').textContent = `${ds} ${timeStr}`;
+            document.getElementById('printReportSiteName').textContent = getActiveProjectName();
+            document.getElementById('printReportSubtitle').textContent = "Emergency Muster Log";
+            document.getElementById('printSummaryMetricsHeader').classList.add('hidden');
+            document.getElementById('printReportTitle').textContent = "Emergency Muster Report";
             document.getElementById('printReportRecordCount').textContent = cat === 'checked' ? chk.length : cat === 'missing' ? miss.length : exp.length;
             document.getElementById('printTableHeaderRow').innerHTML = `<th style="width:28px;text-align:center;">#</th><th style="width:250px;">Full Name</th><th style="width:150px;">Check-In Time</th><th style="text-align:center;">Signature / Status</th>`;
             const list = cat === 'checked' ? chk : cat === 'missing' ? miss : exp;
@@ -1912,11 +1923,15 @@
         };
         window.printStandDownReport = cat => {
             if (!getEffectivePerms().standDownAdmin) return;
-            const ds = formatToMMDDYYYY(new Date()), elig = getStandDownEligibleRoster(), chk = sortRosterAlphabetically([...window.standDownRecords]);
+            const now = new Date(), ds = formatToMMDDYYYY(now);
+            const timeStr = now.toLocaleTimeString('en-US', { hour12: true, hour: '2-digit', minute: '2-digit' });
+            const elig = getStandDownEligibleRoster(), chk = sortRosterAlphabetically([...window.standDownRecords]);
             const checkedIds = new Set(chk.map(r => r.id)), miss = elig.filter(p => !checkedIds.has(p.id));
-            document.getElementById('printTimestamp').textContent = ds; document.getElementById('printReportSiteName').textContent = getActiveProjectName();
-            document.getElementById('printReportSubtitle').textContent = "Safety Stand-Down Attendance Log"; document.getElementById('printSummaryMetricsHeader').classList.add('hidden');
-            document.getElementById('printReportTitle').textContent = `SAFETY STAND-DOWN ${cat.toUpperCase()} REPORT`;
+            document.getElementById('printTimestamp').textContent = `${ds} ${timeStr}`;
+            document.getElementById('printReportSiteName').textContent = getActiveProjectName();
+            document.getElementById('printReportSubtitle').textContent = "Safety Stand-Down Attendance Log";
+            document.getElementById('printSummaryMetricsHeader').classList.add('hidden');
+            document.getElementById('printReportTitle').textContent = "Safety Stand-Down Report";
             document.getElementById('printReportRecordCount').textContent = cat === 'checked' ? chk.length : cat === 'missing' ? miss.length : elig.length;
             document.getElementById('printTableHeaderRow').innerHTML = `<th style="width:28px;text-align:center;">#</th><th style="width:250px;">Full Name</th><th style="width:150px;">Time</th><th style="text-align:center;">Signature / Status</th>`;
             const list = cat === 'checked' ? chk : cat === 'missing' ? miss : elig;
