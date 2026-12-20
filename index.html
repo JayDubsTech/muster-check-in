@@ -46,6 +46,22 @@
             .no-print, header, main, footer, #startupLockModal, #dailySuccessOverlay, #musterSuccessOverlay, #standDownSuccessOverlay, #qrModal, #editProjectModal {
                 display: none !important;
             }
+            body.printing-qr .print-only {
+                display: none !important;
+            }
+            body:not(.printing-qr) #qrPrintContainer {
+                display: none !important;
+            }
+            body.printing-qr #qrPrintContainer {
+                display: flex !important;
+                flex-direction: column !important;
+                align-items: center !important;
+                justify-content: center !important;
+                width: 100% !important;
+                min-height: 10.5in !important;
+                padding: 0.75in 0.5in !important;
+                text-align: center !important;
+            }
             .print-only {
                 display: block !important;
                 width: 100% !important;
@@ -803,7 +819,12 @@
                     <button onclick="copyQrUrl()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-3 py-2 rounded-xl text-xs transition">Copy</button>
                 </div>
             </div>
-            <button onclick="closeQrModal()" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-xl transition">Close / Cerrar</button>
+            <div class="flex gap-2">
+                <button onclick="printCurrentQrCode()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl transition flex items-center justify-center gap-2">
+                    <i data-lucide="printer" class="w-4 h-4"></i> Print QR
+                </button>
+                <button onclick="closeQrModal()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-xl transition">Close / Cerrar</button>
+            </div>
         </div>
     </div>
 
@@ -842,6 +863,19 @@
             </thead>
             <tbody id="printDynamicTableBody"></tbody>
         </table>
+    </div>
+
+    <!-- PRINTABLE QR CODE POSTER (Centered 8.5x11") -->
+    <div id="qrPrintContainer" class="hidden text-black">
+        <div style="margin-bottom: 24px;">
+            <div style="font-size: 30px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px;">Plateau Excavation</div>
+            <div id="qrPrintProjectName" style="font-size: 24px; font-weight: 800; margin-top: 6px;">Project Nova</div>
+        </div>
+        <div id="qrPrintHeaderLabel" style="font-size: 22px; font-weight: 700; margin-bottom: 20px;">Daily Sign-In / Registro diario</div>
+        <div style="border: 4px solid #000; padding: 18px; background: #fff; display: inline-block; margin-bottom: 22px;">
+            <img id="qrPrintImage" src="" alt="QR Code" style="width: 340px; height: 340px; display: block; object-fit: contain;">
+        </div>
+        <div id="qrPrintFooterLabel" style="font-size: 20px; font-weight: 700;">Scan to Sign-In / Escanea para iniciar sesión</div>
     </div>
 
     <footer class="bg-white dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800/80 py-3 px-6 text-center text-xs text-slate-500 no-print">
@@ -947,6 +981,14 @@
             } catch (e) {
                 return TZ_LABELS[tz] || tz;
             }
+        }
+
+        function formatDisplayTimestamp(ts) {
+            if (!ts) return '---';
+            if (/\s+[A-Z]{2,5}$/.test(ts.trim())) {
+                return ts.trim();
+            }
+            return `${ts.trim()} ${getTimeZoneAbbr()}`;
         }
 
         function getShiftDateStr(dateObj = new Date(), siteId = window.currentProjectId) {
@@ -1809,6 +1851,34 @@
         };
         window.closeQrModal = () => document.getElementById('qrModal').classList.add('hidden');
         window.copyQrUrl = () => { const i = document.getElementById('qrUrlInput'); i.select(); i.setSelectionRange(0, 99999); navigator.clipboard.writeText(i.value); alert('Link copied!'); };
+        window.printCurrentQrCode = function() {
+            const type = window.currentQrType || 'daily';
+            const siteName = getActiveProjectName();
+            const baseUrl = window.location.href.split('?')[0];
+            const workerUrl = `${baseUrl}?mode=worker&type=${type}&site=${encodeURIComponent(window.currentProjectId)}`;
+
+            let headerText = 'Daily Sign-In / Registro diario';
+            let footerText = 'Scan to Sign-In / Escanea para iniciar sesión';
+
+            if (type === 'muster') {
+                headerText = 'Muster / Punto de Reunión';
+                footerText = 'Scan to Check In / Escanea para registrarse';
+            } else if (type === 'standdown') {
+                headerText = 'Stand-Down / Pausa de Seguridad';
+                footerText = 'Scan to Check In / Escanea para registrarse';
+            }
+
+            document.getElementById('qrPrintProjectName').textContent = siteName;
+            document.getElementById('qrPrintHeaderLabel').textContent = headerText;
+            document.getElementById('qrPrintFooterLabel').textContent = footerText;
+            document.getElementById('qrPrintImage').src = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(workerUrl)}`;
+
+            document.body.classList.add('printing-qr');
+            window.print();
+            setTimeout(() => {
+                document.body.classList.remove('printing-qr');
+            }, 300);
+        };
 
         function bindCanvas(id, color, onStart) {
             const c = document.getElementById(id), ctx = c.getContext('2d');
@@ -1897,7 +1967,7 @@
             document.getElementById('dailyDropdownList').classList.add('hidden'); document.getElementById('dailyNameSearchInput').value = '';
             document.getElementById('dailySelectedPersonName').textContent = window.dailySelectedPerson.name; document.getElementById('dailySelectedPersonCard').classList.remove('hidden');
             const ex = window.dailyLogRecords.find(r => r.personId === id && r.dateStr === getShiftDateStr()), w = document.getElementById('dailyDuplicateWarning');
-            if (ex) { document.getElementById('dailyDuplicateTimeStr').textContent = ex.timestamp; w.classList.remove('hidden'); } else w.classList.add('hidden');
+            if (ex) { document.getElementById('dailyDuplicateTimeStr').textContent = formatDisplayTimestamp(ex.timestamp); w.classList.remove('hidden'); } else w.classList.add('hidden');
         };
         window.clearDailySelectedPerson = () => { window.dailySelectedPerson = null; ['dailySelectedPersonCard', 'dailyDuplicateWarning'].forEach(i => document.getElementById(i).classList.add('hidden')); document.getElementById('dailyNameSearchInput').value = ''; };
         window.submitDailyCheckIn = async () => {
@@ -1933,7 +2003,7 @@
             const tb = document.getElementById('dailyLogTableBody');
             if (!tb) return;
             tb.innerHTML = items.length === 0 ? `<tr><td colspan="5" class="p-6 text-center text-slate-500">No matching records.</td></tr>` : items.map((r, i) => r.isSigned
-                ? `<tr><td class="p-3.5 font-mono">${i + 1}</td><td class="p-3.5 font-bold">${escapeHtml(r.name)}</td><td class="p-3.5 font-mono text-xs text-amber-600">${r.timestamp}</td><td class="p-3.5">${r.signatureImg?.startsWith('data:') ? `<img src="${r.signatureImg}" class="h-8 max-w-[120px] bg-white border rounded p-1 object-contain">` : `<span class="text-xs font-bold text-emerald-500">[Signed]</span>`}</td><td class="p-3.5 text-right ${canEdit ? '' : 'hidden'}"><button onclick="deleteDailyLogRecord('${r.id}')" class="text-xs text-red-500 bg-red-500/10 p-2 rounded-lg">Remove</button></td></tr>`
+                ? `<tr><td class="p-3.5 font-mono">${i + 1}</td><td class="p-3.5 font-bold">${escapeHtml(r.name)}</td><td class="p-3.5 font-mono text-xs text-amber-600">${formatDisplayTimestamp(r.timestamp)}</td><td class="p-3.5">${r.signatureImg?.startsWith('data:') ? `<img src="${r.signatureImg}" class="h-8 max-w-[120px] bg-white border rounded p-1 object-contain">` : `<span class="text-xs font-bold text-emerald-500">[Signed]</span>`}</td><td class="p-3.5 text-right ${canEdit ? '' : 'hidden'}"><button onclick="deleteDailyLogRecord('${r.id}')" class="text-xs text-red-500 bg-red-500/10 p-2 rounded-lg">Remove</button></td></tr>`
                 : `<tr class="bg-amber-500/5"><td class="p-3.5 font-mono">${i + 1}</td><td class="p-3.5 font-bold">${escapeHtml(r.name)}</td><td class="p-3.5 text-xs text-slate-400">---</td><td class="p-3.5"><span class="text-xs font-bold text-amber-600 bg-amber-500/10 px-2 py-1 rounded-lg">Not Signed In</span></td><td class="p-3.5 text-right ${canEdit ? '' : 'hidden'}"><span class="text-xs text-slate-400">Pending</span></td></tr>`
             ).join('');
         };
@@ -1973,7 +2043,7 @@
             document.getElementById('musterDropdownList').classList.add('hidden'); document.getElementById('musterNameSearchInput').value = '';
             document.getElementById('musterSelectedPersonName').textContent = window.musterSelectedPerson.name; document.getElementById('musterSelectedPersonCard').classList.remove('hidden');
             const ex = window.checkedInRecords.find(c => (c.personId || c.id) === id), w = document.getElementById('musterDuplicateWarning');
-            if (ex) { document.getElementById('musterDuplicateTimeStr').textContent = ex.timestamp; w.classList.remove('hidden'); } else w.classList.add('hidden');
+            if (ex) { document.getElementById('musterDuplicateTimeStr').textContent = formatDisplayTimestamp(ex.timestamp); w.classList.remove('hidden'); } else w.classList.add('hidden');
         };
         window.clearMusterSelectedPerson = () => { window.musterSelectedPerson = null; ['musterSelectedPersonCard', 'musterDuplicateWarning'].forEach(i => document.getElementById(i).classList.add('hidden')); document.getElementById('musterNameSearchInput').value = ''; };
         window.submitMusterCheckIn = async () => {
@@ -2020,7 +2090,7 @@
             mb.innerHTML = ml.length === 0 ? `<tr><td colspan="3" class="p-6 text-center text-slate-500">No missing personnel.</td></tr>` : ml.map((p, i) => `<tr><td class="p-3.5 font-mono">${i + 1}</td><td class="p-3.5 font-bold">${escapeHtml(p.name)}</td><td class="p-3.5 text-right"><button onclick="adminManualMusterCheckIn('${p.id}')" class="bg-emerald-600/10 text-emerald-700 px-3 py-1.5 rounded-lg text-xs font-bold">Mark Accounted</button></td></tr>`).join('');
 
             const cl = sortRecordsByMode(window.checkedInRecords.filter(c => c.name.toLowerCase().includes(cs)), cm);
-            document.getElementById('checkedTableBody').innerHTML = cl.length === 0 ? `<tr><td colspan="5" class="p-6 text-center text-slate-500">No check-ins.</td></tr>` : cl.map((c, i) => `<tr><td class="p-3.5 font-mono">${i + 1}</td><td class="p-3.5 font-bold">${escapeHtml(c.name)}</td><td class="p-3.5 font-mono text-xs text-amber-600">${c.timestamp}</td><td class="p-3.5">${c.signatureImg?.startsWith('data:') ? `<img src="${c.signatureImg}" class="h-8 max-w-[120px] bg-white border rounded p-1 object-contain">` : `<span class="text-xs font-bold text-emerald-500">${c.signatureImg || '[Verified]'}</span>`}</td><td class="p-3.5 text-right"><button onclick="removeCheckInRecord('${c.id}')" class="text-xs text-red-500 bg-red-500/10 p-2 rounded-lg">Undo</button></td></tr>`).join('');
+            document.getElementById('checkedTableBody').innerHTML = cl.length === 0 ? `<tr><td colspan="5" class="p-6 text-center text-slate-500">No check-ins.</td></tr>` : cl.map((c, i) => `<tr><td class="p-3.5 font-mono">${i + 1}</td><td class="p-3.5 font-bold">${escapeHtml(c.name)}</td><td class="p-3.5 font-mono text-xs text-amber-600">${formatDisplayTimestamp(c.timestamp)}</td><td class="p-3.5">${c.signatureImg?.startsWith('data:') ? `<img src="${c.signatureImg}" class="h-8 max-w-[120px] bg-white border rounded p-1 object-contain">` : `<span class="text-xs font-bold text-emerald-500">${c.signatureImg || '[Verified]'}</span>`}</td><td class="p-3.5 text-right"><button onclick="removeCheckInRecord('${c.id}')" class="text-xs text-red-500 bg-red-500/10 p-2 rounded-lg">Undo</button></td></tr>`).join('');
 
             const ol = window.masterRoster.filter(p => (!sIds.has(p.id) || oIds.has(p.id)) && p.name.toLowerCase().includes(os));
             document.getElementById('outTableBody').innerHTML = ol.length === 0 ? `<tr><td colspan="3" class="p-6 text-center text-slate-500">None absent.</td></tr>` : ol.map((p, i) => `<tr><td class="p-3.5 font-mono">${i + 1}</td><td class="p-3.5 font-bold">${escapeHtml(p.name)}</td><td class="p-3.5 text-right"><button onclick="adminManualMusterCheckIn('${p.id}')" class="bg-emerald-600/10 text-emerald-700 px-3 py-1.5 rounded-lg text-xs font-bold">Manual Check-In</button></td></tr>`).join('');
@@ -2056,7 +2126,7 @@
             document.getElementById('standDownDropdownList').classList.add('hidden'); document.getElementById('standDownNameSearchInput').value = '';
             document.getElementById('standDownSelectedPersonName').textContent = name; document.getElementById('standDownSelectedPersonCard').classList.remove('hidden');
             const ex = window.standDownRecords.find(r => (r.personId || r.id) === id), w = document.getElementById('standDownDuplicateWarning');
-            if (ex) { document.getElementById('standDownDuplicateTimeStr').textContent = ex.timestamp; w.classList.remove('hidden'); } else w.classList.add('hidden');
+            if (ex) { document.getElementById('standDownDuplicateTimeStr').textContent = formatDisplayTimestamp(ex.timestamp); w.classList.remove('hidden'); } else w.classList.add('hidden');
         };
         window.clearStandDownSelectedPerson = () => { window.standDownSelectedPerson = null; ['standDownSelectedPersonCard', 'standDownDuplicateWarning'].forEach(i => document.getElementById(i).classList.add('hidden')); document.getElementById('standDownNameSearchInput').value = ''; };
         window.submitStandDownCheckIn = async () => {
@@ -2093,7 +2163,7 @@
             const filteredChecked = sortRecordsByMode(window.standDownRecords.filter(r => r.name.toLowerCase().includes(cs)), cm);
             document.getElementById('sdCheckedTableBody').innerHTML = filteredChecked.length === 0
                 ? `<tr><td colspan="5" class="p-6 text-center text-slate-500">No stand-down check-ins matching search.</td></tr>`
-                : filteredChecked.map((r, i) => `<tr><td class="p-3.5 font-mono">${i + 1}</td><td class="p-3.5 font-bold">${escapeHtml(r.name)}</td><td class="p-3.5 font-mono text-xs text-indigo-600">${r.timestamp}</td><td class="p-3.5">${r.signatureImg?.startsWith('data:') ? `<img src="${r.signatureImg}" class="h-8 max-w-[120px] bg-white border rounded p-1 object-contain">` : `<span class="text-xs font-bold text-emerald-500">${r.signatureImg || '[Verified]'}</span>`}</td><td class="p-3.5 text-right"><button onclick="removeStandDownRecord('${r.id}')" class="text-xs text-red-500 bg-red-500/10 p-2 rounded-lg">Undo</button></td></tr>`).join('');
+                : filteredChecked.map((r, i) => `<tr><td class="p-3.5 font-mono">${i + 1}</td><td class="p-3.5 font-bold">${escapeHtml(r.name)}</td><td class="p-3.5 font-mono text-xs text-indigo-600">${formatDisplayTimestamp(r.timestamp)}</td><td class="p-3.5">${r.signatureImg?.startsWith('data:') ? `<img src="${r.signatureImg}" class="h-8 max-w-[120px] bg-white border rounded p-1 object-contain">` : `<span class="text-xs font-bold text-emerald-500">${r.signatureImg || '[Verified]'}</span>`}</td><td class="p-3.5 text-right"><button onclick="removeStandDownRecord('${r.id}')" class="text-xs text-red-500 bg-red-500/10 p-2 rounded-lg">Undo</button></td></tr>`).join('');
         };
         window.adminManualStandDownCheckIn = async (id, name) => {
             const now = new Date(), dateStr = getShiftDateStr(now), recId = `${id}_${dateStr}`;
@@ -2133,7 +2203,7 @@
             const list = cat === 'signed' ? signed : cat === 'missing' ? miss : window.masterRoster;
             tb.innerHTML = list.map((p, i) => {
                 const rec = cat === 'signed' ? p : signed.find(r => r.personId === p.id);
-                return `<tr><td style="text-align:center;font-weight:bold;">${i + 1}</td><td style="font-weight:700;">${escapeHtml(p.name)}</td><td style="font-family:monospace;">${rec ? rec.timestamp : '---'}</td><td style="text-align:center;">${rec ? formatPrintSig(rec.signatureImg) : '<span style="color:#DC2626;font-weight:bold;">[Not Signed In]</span>'}</td></tr>`;
+                return `<tr><td style="text-align:center;font-weight:bold;">${i + 1}</td><td style="font-weight:700;">${escapeHtml(p.name)}</td><td style="font-family:monospace;">${rec ? formatDisplayTimestamp(rec.timestamp) : '---'}</td><td style="text-align:center;">${rec ? formatPrintSig(rec.signatureImg) : '<span style="color:#DC2626;font-weight:bold;">[Not Signed In]</span>'}</td></tr>`;
             }).join('');
             window.print();
         };
@@ -2154,7 +2224,7 @@
             const list = cat === 'checked' ? chk : cat === 'missing' ? miss : exp;
             document.getElementById('printDynamicTableBody').innerHTML = list.map((p, i) => {
                 const rec = cat === 'checked' ? p : chk.find(c => (c.personId || c.id) === p.id);
-                return `<tr><td style="text-align:center;font-weight:bold;">${i + 1}</td><td style="font-weight:700;">${escapeHtml(p.name)}</td><td style="font-family:monospace;">${rec ? rec.timestamp : '---'}</td><td style="text-align:center;">${rec ? formatPrintSig(rec.signatureImg, '[ACCOUNTED]', true) : '<span style="color:#DC2626;font-weight:bold;">[MISSING]</span>'}</td></tr>`;
+                return `<tr><td style="text-align:center;font-weight:bold;">${i + 1}</td><td style="font-weight:700;">${escapeHtml(p.name)}</td><td style="font-family:monospace;">${rec ? formatDisplayTimestamp(rec.timestamp) : '---'}</td><td style="text-align:center;">${rec ? formatPrintSig(rec.signatureImg, '[ACCOUNTED]', true) : '<span style="color:#DC2626;font-weight:bold;">[MISSING]</span>'}</td></tr>`;
             }).join('');
             window.print();
         };
@@ -2174,7 +2244,7 @@
             const list = cat === 'checked' ? chk : cat === 'missing' ? miss : elig;
             document.getElementById('printDynamicTableBody').innerHTML = list.map((p, i) => {
                 const rec = cat === 'checked' ? p : chk.find(c => (c.personId || c.id) === p.id);
-                return `<tr><td style="text-align:center;font-weight:bold;">${i + 1}</td><td style="font-weight:700;">${escapeHtml(p.name)}</td><td style="font-family:monospace;">${rec ? rec.timestamp : '---'}</td><td style="text-align:center;">${rec ? formatPrintSig(rec.signatureImg, '[ATTENDED]', true) : '<span style="color:#DC2626;font-weight:bold;">[MISSING]</span>'}</td></tr>`;
+                return `<tr><td style="text-align:center;font-weight:bold;">${i + 1}</td><td style="font-weight:700;">${escapeHtml(p.name)}</td><td style="font-family:monospace;">${rec ? formatDisplayTimestamp(rec.timestamp) : '---'}</td><td style="text-align:center;">${rec ? formatPrintSig(rec.signatureImg, '[ATTENDED]', true) : '<span style="color:#DC2626;font-weight:bold;">[MISSING]</span>'}</td></tr>`;
             }).join('');
             window.print();
         };
