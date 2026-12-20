@@ -2054,7 +2054,7 @@
             document.getElementById('printSummaryMetricsHeader').classList.add('hidden');
             const tb = document.getElementById('printDynamicTableBody'), hr = document.getElementById('printTableHeaderRow');
             document.getElementById('printReportTitle').textContent = "Daily Sign-In Report";
-            document.getElementById('printReportSectionTitle').textContent = `DATE: ${ds} (${getTimeZoneAbbr()})`;
+            document.getElementById('printReportSectionTitle').textContent = `DATE: ${ds}`;
             document.getElementById('printReportRecordCount').textContent = cat === 'signed' ? signed.length : cat === 'missing' ? miss.length : window.masterRoster.length;
             hr.innerHTML = `<th style="width:28px;text-align:center;">#</th><th style="width:250px;">Full Name</th><th style="width:170px;">Timestamp</th><th style="text-align:center;">Signature / Status</th>`;
             const list = cat === 'signed' ? signed : cat === 'missing' ? miss : window.masterRoster;
