@@ -168,14 +168,24 @@
                     <h1 id="headerTitleText" class="text-lg sm:text-xl font-black tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
                         DAILY SITE SIGN-IN <span class="text-xs font-normal text-slate-400">/ REGISTRO DIARIO</span>
                     </h1>
-                    <p class="text-xs text-amber-600 dark:text-amber-400 font-medium flex items-center gap-1.5">
+                    <p class="text-xs text-amber-600 dark:text-amber-400 font-medium flex flex-wrap items-center gap-1.5">
                         <span id="syncStatusBadge" class="w-2 h-2 rounded-full bg-amber-500 inline-block animate-ping"></span>
                         <span id="syncStatusText">Awaiting Sign-In...</span>
+                        <span class="text-slate-400">•</span>
+                        <span id="activeSiteHeaderLabel" class="font-bold text-slate-700 dark:text-slate-200">Project Nova</span>
                     </p>
                 </div>
             </div>
 
             <div class="flex flex-wrap items-center gap-2 sm:gap-3 w-full md:w-auto">
+                <!-- PROJECT SWITCHER DROPDOWN (Shown only when user has access to 2+ projects) -->
+                <div id="projectSwitcherWrapper" class="hidden items-center gap-1.5 bg-slate-100 dark:bg-slate-900 px-2.5 py-1.5 rounded-xl border border-amber-500/40">
+                    <i data-lucide="map-pin" class="w-4 h-4 text-amber-500 shrink-0"></i>
+                    <select id="projectSwitcherSelect" onchange="handleProjectSwitch(this.value)"
+                        class="bg-transparent text-xs font-bold text-slate-900 dark:text-white focus:outline-none cursor-pointer pr-1">
+                    </select>
+                </div>
+
                 <div id="activeUserBadge" class="hidden items-center gap-2 bg-slate-100 dark:bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300">
                     <i data-lucide="user-check" class="w-4 h-4 text-emerald-500"></i>
                     <span id="activeUserLabel">---</span>
@@ -192,7 +202,7 @@
                         <i data-lucide="shield-alert" class="w-4 h-4"></i> <span>Muster Mode / Emergencia</span>
                     </button>
                     <button onclick="switchAppMode('userAdmin')" id="modeUserAdminBtn" class="hidden px-3 py-1.5 rounded-lg text-xs font-bold transition items-center gap-1.5 bg-purple-600 text-white shadow-md">
-                        <i data-lucide="users" class="w-4 h-4"></i> <span>User Admin / Panel Admin</span>
+                        <i data-lucide="users" class="w-4 h-4"></i> <span>Admin Panel / Panel Admin</span>
                     </button>
                 </div>
 
@@ -221,7 +231,7 @@
             </div>
             <div>
                 <h2 id="workerHeaderTitle" class="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">Mobile Worker Check-In <span class="text-xs font-normal text-slate-400">/ Registro Móvil</span></h2>
-                <p class="text-[11px] text-amber-600 dark:text-amber-400 font-semibold">Plateau Excavation Field Portal</p>
+                <p id="workerSiteSubtitle" class="text-[11px] text-amber-600 dark:text-amber-400 font-semibold">Plateau Excavation Field Portal</p>
             </div>
         </div>
         <div class="flex items-center gap-2">
@@ -258,6 +268,7 @@
                             <i data-lucide="calendar-check" class="text-amber-500 w-5 h-5"></i>
                             <span>Daily Job Site Sign-In <span class="text-xs font-normal text-slate-400 block sm:inline">/ Registro Diario del Sitio</span></span>
                         </h2>
+                        <span id="dailyCardSiteBadge" class="text-[11px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 px-2.5 py-1 rounded-lg">Project Nova</span>
                     </div>
 
                     <div class="p-6 sm:p-8 space-y-6">
@@ -445,7 +456,7 @@
                                     <th class="p-3.5">Full Name / Nombre Completo</th>
                                     <th class="p-3.5">Exact Timestamp / Hora Exacta</th>
                                     <th class="p-3.5">Signature / Status</th>
-                                    <th class="p-3.5 text-right">Action / Acción</th>
+                                    <th class="p-3.5 text-right perm-rosterEdit">Action / Acción</th>
                                 </tr>
                             </thead>
                             <tbody id="dailyLogTableBody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody>
@@ -520,6 +531,7 @@
                             <i data-lucide="shield-alert" class="text-red-500 w-5 h-5 animate-pulse"></i>
                             <span>Emergency Muster Check-In <span class="text-xs font-normal text-slate-400 block sm:inline">/ Registro de Punto de Reunión</span></span>
                         </h2>
+                        <span id="musterCardSiteBadge" class="text-[11px] font-bold bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/30 px-2.5 py-1 rounded-lg">Project Nova</span>
                     </div>
 
                     <div class="p-6 sm:p-8 space-y-6">
@@ -660,7 +672,7 @@
                             <button onclick="printMusterMetricReport('turnout')" class="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-200 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
                                 <i data-lucide="printer" class="w-4 h-4 text-cyan-600 dark:text-cyan-400"></i> <span>Print Muster / Imprimir</span>
                             </button>
-                            <button onclick="confirmResetMusterSession()" class="bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-600 dark:text-red-300 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
+                            <button onclick="confirmResetMusterSession()" class="perm-musterReset bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-600 dark:text-red-300 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
                                 <i data-lucide="rotate-ccw" class="w-4 h-4 text-red-500"></i> <span>Reset Emergency Session</span>
                             </button>
                         </div>
@@ -692,7 +704,6 @@
                     </div>
 
                     <div id="subTabChecked" class="hidden p-4 sm:p-6 flex-1 flex flex-col space-y-4">
-                        <!-- Search & Sort Controls for Muster Checked-In Roster -->
                         <div class="flex flex-col sm:flex-row gap-3">
                             <div class="relative flex-1">
                                 <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"></i>
@@ -752,58 +763,110 @@
             </div>
         </div>
 
-        <!-- SYSTEM 3: EXCLUSIVE USER ACCOUNT MANAGEMENT ADMIN PANEL -->
+        <!-- SYSTEM 3: EXCLUSIVE ADMIN PANEL (PROJECTS, ROLES & USER ACCESS CONTROL) -->
         <div id="userAdminModeWrapper" class="hidden flex-1 flex flex-col space-y-6">
-            <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 shadow-sm space-y-6">
+            <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 shadow-sm space-y-8">
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-200 dark:border-slate-700 pb-4">
                     <div>
                         <h2 class="text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
                             <i data-lucide="shield-check" class="w-6 h-6 text-purple-500"></i>
-                            <span>User Account & Module Access Control <span class="text-xs font-normal text-slate-400 block sm:inline">/ Administrador de Usuarios</span></span>
+                            <span>Projects, Roles & User Access Control <span class="text-xs font-normal text-slate-400 block sm:inline">/ Panel de Administración</span></span>
                         </h2>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Manage credentials and grant/deny specific app module permissions.</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Create job sites, build custom roles, and assign which sites & modules each user can access.</p>
                     </div>
                     <span class="bg-purple-500/10 border border-purple-500/30 text-purple-600 dark:text-purple-300 text-xs font-bold px-3 py-1.5 rounded-xl">
-                        Exclusive Admin Portal
+                        Exclusive Main Admin Portal
                     </span>
                 </div>
 
-                <!-- Create User Account Box -->
+                <!-- 1. MANAGE JOB SITES / PROJECTS -->
+                <div class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl p-5 space-y-4">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                        <h3 class="font-bold text-slate-900 dark:text-white text-base flex items-center gap-2">
+                            <i data-lucide="map-pin" class="w-5 h-5 text-amber-500"></i> <span>Job Sites / Projects (<span id="projectsCount">0</span>)</span>
+                        </h3>
+                        <div class="flex items-center gap-2 w-full sm:w-auto">
+                            <input type="text" id="newProjectNameInput" placeholder="e.g. Project Falcon"
+                                class="flex-1 sm:w-56 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-500">
+                            <button onclick="createNewProject()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs transition shrink-0">
+                                + Add Project
+                            </button>
+                        </div>
+                    </div>
+                    <div id="projectsListContainer" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <!-- 2. MANAGE CUSTOM USER ROLES -->
+                <div class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl p-5 space-y-4">
+                    <h3 class="font-bold text-slate-900 dark:text-white text-base flex items-center gap-2">
+                        <i data-lucide="layers" class="w-5 h-5 text-cyan-500"></i> <span>Custom User Roles / Roles de Usuario (<span id="rolesCount">0</span>)</span>
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Role Name</label>
+                            <input type="text" id="newRoleNameInput" placeholder="e.g. Foreman, Safety Tech"
+                                class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl p-2.5 text-xs focus:outline-none focus:border-cyan-500">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 bg-white dark:bg-slate-950 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-[11px]">
+                            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="rolePermDailyReports" checked class="accent-cyan-600"> Daily Reports</label>
+                            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="rolePermMusterAdmin" checked class="accent-cyan-600"> Muster Admin</label>
+                            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="rolePermRosterEdit" class="accent-cyan-600"> Edit Roster</label>
+                            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="rolePermMusterReset" class="accent-cyan-600"> Muster Reset</label>
+                        </div>
+                        <button onclick="createNewRole()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition">
+                            + Save Custom Role
+                        </button>
+                    </div>
+                    <div id="rolesListContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                </div>
+
+                <!-- 3. CREATE NEW USER ACCOUNT -->
                 <div class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl p-5 space-y-4">
                     <h3 class="font-bold text-slate-900 dark:text-white text-base flex items-center gap-2">
                         <i data-lucide="user-plus" class="w-5 h-5 text-purple-500"></i> <span>Create New App User Account / Crear Cuenta de Usuario</span>
                     </h3>
                     
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
                         <div>
-                            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Full Name / Nombre Completo</label>
+                            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Full Name</label>
                             <input type="text" id="newAccName" placeholder="John Superintendent" class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl p-2.5 text-sm focus:outline-none focus:border-purple-500">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Email Address / Correo</label>
+                            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Email Address</label>
                             <input type="email" id="newAccEmail" placeholder="super@plateauexcavation.com" class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl p-2.5 text-sm focus:outline-none focus:border-purple-500">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Password / Contraseña</label>
+                            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Password</label>
                             <input type="password" id="newAccPassword" placeholder="••••••••" class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl p-2.5 text-sm focus:outline-none focus:border-purple-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Apply Role Template</label>
+                            <select id="newAccRoleSelect" onchange="applyRoleTemplateToNewUser(this.value)" class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl p-2.5 text-sm focus:outline-none focus:border-purple-500"></select>
                         </div>
                     </div>
 
-                    <div class="pt-2">
-                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-2">Module Access Permissions / Permisos de Acceso:</label>
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-white dark:bg-slate-950 p-3 rounded-xl border border-slate-200 dark:border-slate-800 text-xs">
-                            <label class="flex items-center gap-2 cursor-pointer text-slate-800 dark:text-slate-200">
-                                <input type="checkbox" id="permDailyReports" checked class="rounded accent-purple-600"> Daily Reports
-                            </label>
-                            <label class="flex items-center gap-2 cursor-pointer text-slate-800 dark:text-slate-200">
-                                <input type="checkbox" id="permMusterAdmin" checked class="rounded accent-purple-600"> Muster Dashboard
-                            </label>
-                            <label class="flex items-center gap-2 cursor-pointer text-slate-800 dark:text-slate-200">
-                                <input type="checkbox" id="permRosterEdit" class="rounded accent-purple-600"> Edit Master Roster
-                            </label>
-                            <label class="flex items-center gap-2 cursor-pointer text-slate-800 dark:text-slate-200">
-                                <input type="checkbox" id="permMusterReset" class="rounded accent-purple-600"> Muster Session Reset
-                            </label>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-2">Module Access Permissions:</label>
+                            <div class="grid grid-cols-2 gap-2.5 bg-white dark:bg-slate-950 p-3 rounded-xl border border-slate-200 dark:border-slate-800 text-xs">
+                                <label class="flex items-center gap-2 cursor-pointer text-slate-800 dark:text-slate-200">
+                                    <input type="checkbox" id="permDailyReports" checked class="rounded accent-purple-600"> Daily Reports
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer text-slate-800 dark:text-slate-200">
+                                    <input type="checkbox" id="permMusterAdmin" checked class="rounded accent-purple-600"> Muster Dashboard
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer text-slate-800 dark:text-slate-200">
+                                    <input type="checkbox" id="permRosterEdit" class="rounded accent-purple-600"> Edit Master Roster
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer text-slate-800 dark:text-slate-200">
+                                    <input type="checkbox" id="permMusterReset" class="rounded accent-purple-600"> Muster Session Reset
+                                </label>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-2">Assigned Job Sites / Proyectos Asignados:</label>
+                            <div id="newAccSitesCheckboxes" class="flex flex-wrap gap-3 bg-white dark:bg-slate-950 p-3 rounded-xl border border-slate-200 dark:border-slate-800 text-xs min-h-[46px]"></div>
                         </div>
                     </div>
 
@@ -812,7 +875,7 @@
                     </button>
                 </div>
 
-                <!-- Registered Accounts List & Permissions Control -->
+                <!-- 4. REGISTERED ACCOUNTS LIST & PERMISSIONS / SITE ACCESS CONTROL -->
                 <div class="space-y-3">
                     <h3 class="font-bold text-slate-900 dark:text-white text-base">Registered App Users (<span id="userAccountCount">0</span>)</h3>
                     <div class="border border-slate-200 dark:border-slate-700 rounded-2xl overflow-hidden bg-white dark:bg-slate-900">
@@ -820,8 +883,9 @@
                             <table class="w-full text-left border-collapse">
                                 <thead>
                                     <tr class="bg-slate-100 dark:bg-slate-950 text-slate-600 dark:text-slate-400 text-xs uppercase font-bold border-b border-slate-200 dark:border-slate-800">
-                                        <th class="p-3.5">User / Name</th>
+                                        <th class="p-3.5">User / Role</th>
                                         <th class="p-3.5">Email</th>
+                                        <th class="p-3.5">Assigned Job Sites</th>
                                         <th class="p-3.5 text-center">Daily Reports</th>
                                         <th class="p-3.5 text-center">Muster Admin</th>
                                         <th class="p-3.5 text-center">Roster Edit</th>
@@ -846,7 +910,7 @@
             </div>
             <div>
                 <h3 class="text-xl font-bold text-white">Station QR Codes <span class="text-xs font-normal text-slate-400 block">/ Códigos QR de Estación</span></h3>
-                <p class="text-xs text-slate-400 mt-1">Scan to launch worker mobile check-in.</p>
+                <p id="qrSiteSubtitle" class="text-xs text-amber-400 font-bold mt-1">Project Nova</p>
             </div>
 
             <div class="flex rounded-xl bg-slate-950 p-1 border border-slate-800 text-xs font-bold">
@@ -879,7 +943,7 @@
                     <p class="text-xs font-semibold">Generated: <span id="printTimestamp"></span></p>
                 </div>
                 <div class="text-right">
-                    <div class="text-xs font-bold">Plateau Excavation</div>
+                    <div id="printReportSiteName" class="text-xs font-bold">Project Nova</div>
                     <div id="printReportSubtitle" class="text-[9px] text-gray-600 uppercase tracking-wide">Job Site Log</div>
                 </div>
             </div>
@@ -955,18 +1019,49 @@
         const auth = getAuth(app);
         const db = getFirestore(app);
 
-        // Secondary App instance strictly for provisioning new accounts behind the scenes without logging out admin
         const secondaryApp = initializeApp(firebaseConfig, "SecondaryAccountCreator");
         const secondaryAuth = getAuth(secondaryApp);
 
-        const ROSTER_COLLECTION_PATH = ['artifacts', appId, 'public', 'data', 'master_roster'];
-        const MUSTER_CHECKINS_PATH = ['artifacts', appId, 'public', 'data', 'muster_checkins'];
-        const OUT_COLLECTION_PATH = ['artifacts', appId, 'public', 'data', 'out_records'];
-        const DAILY_LOGS_PATH = ['artifacts', appId, 'public', 'data', 'daily_logs'];
+        // Global metadata collections
         const USERS_COLLECTION_PATH = ['artifacts', appId, 'public', 'data', 'app_users'];
+        const PROJECTS_COLLECTION_PATH = ['artifacts', appId, 'public', 'data', 'app_projects'];
+        const ROLES_COLLECTION_PATH = ['artifacts', appId, 'public', 'data', 'app_roles'];
 
         const MAIN_ADMIN_EMAIL = "jwarren@plateauexcavation.com";
+        const DEFAULT_PROJECT_ID = "project_nova";
 
+        // Dynamic path builder so Project Nova stays 100% backwards-compatible with existing data
+        function getSitePaths(siteId = window.currentProjectId) {
+            if (!siteId || siteId === DEFAULT_PROJECT_ID) {
+                return {
+                    roster: ['artifacts', appId, 'public', 'data', 'master_roster'],
+                    muster: ['artifacts', appId, 'public', 'data', 'muster_checkins'],
+                    out: ['artifacts', appId, 'public', 'data', 'out_records'],
+                    daily: ['artifacts', appId, 'public', 'data', 'daily_logs']
+                };
+            }
+            return {
+                roster: ['artifacts', appId, 'sites', siteId, 'master_roster'],
+                muster: ['artifacts', appId, 'sites', siteId, 'muster_checkins'],
+                out: ['artifacts', appId, 'sites', siteId, 'out_records'],
+                daily: ['artifacts', appId, 'sites', siteId, 'daily_logs']
+            };
+        }
+
+        function getRosterCacheKey(siteId = window.currentProjectId) {
+            return `cached_master_roster_${siteId || DEFAULT_PROJECT_ID}`;
+        }
+
+        window.projects = [
+            { id: 'project_nova', name: 'Project Nova' },
+            { id: 'project_parrot', name: 'Project Parrot' }
+        ];
+        window.roles = [
+            { id: 'superintendent', name: 'Superintendent', permissions: { dailyReports: true, musterAdmin: true, rosterEdit: false, musterReset: false } },
+            { id: 'regional_manager', name: 'Regional Manager', permissions: { dailyReports: true, musterAdmin: true, rosterEdit: true, musterReset: false } }
+        ];
+
+        window.currentProjectId = DEFAULT_PROJECT_ID;
         window.masterRoster = [];
         window.checkedInRecords = [];
         window.outRecords = [];
@@ -979,12 +1074,34 @@
         window.currentQrType = 'daily';
         window.currentUserAccount = null;
 
-        let unsubRoster = null, unsubMuster = null, unsubOut = null, unsubDaily = null, unsubUsers = null;
+        let unsubRoster = null, unsubMuster = null, unsubOut = null, unsubDaily = null, unsubUsers = null, unsubProjects = null, unsubRoles = null;
         let currentLogDateFilter = null;
 
         let dailyCanvas, musterCanvas, dailyCtx, musterCtx;
         let dailyIsDrawing = false, musterIsDrawing = false;
         let dailyHasSignature = false, musterHasSignature = false;
+
+        function getActiveProjectName() {
+            const found = window.projects.find(p => p.id === window.currentProjectId);
+            return found ? found.name : window.currentProjectId;
+        }
+
+        function updateSiteBadges() {
+            const siteName = getActiveProjectName();
+            const headerLbl = document.getElementById('activeSiteHeaderLabel');
+            const workerLbl = document.getElementById('workerSiteSubtitle');
+            const dailyBadge = document.getElementById('dailyCardSiteBadge');
+            const musterBadge = document.getElementById('musterCardSiteBadge');
+            const qrSub = document.getElementById('qrSiteSubtitle');
+            const printSite = document.getElementById('printReportSiteName');
+
+            if (headerLbl) headerLbl.textContent = siteName;
+            if (workerLbl) workerLbl.textContent = `Plateau Excavation // ${siteName}`;
+            if (dailyBadge) dailyBadge.textContent = siteName;
+            if (musterBadge) musterBadge.textContent = siteName;
+            if (qrSub) qrSub.textContent = siteName;
+            if (printSite) printSite.textContent = siteName;
+        }
 
         window.toggleThemeMode = function() {
             const html = document.getElementById('htmlRoot');
@@ -1036,7 +1153,6 @@
             return `${mm}/${dd}/${yyyy} ${timeStr}`;
         }
 
-        // Parse "MM/DD/YYYY HH:MM AM/PM" safely for chronological sorting
         function parseRecordTimestamp(ts) {
             if (!ts) return 0;
             const parsed = Date.parse(ts);
@@ -1044,7 +1160,11 @@
             return 0;
         }
 
-        // SECURE FIREBASE LOGIN HANDLER (Starts admin listeners only after verified sign-in)
+        function slugifyId(str) {
+            return str.toLowerCase().trim().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || ('site_' + Date.now());
+        }
+
+        // LOGIN HANDLER
         window.handleUserLogin = async function() {
             const emailInput = document.getElementById('loginEmailInput').value.trim().toLowerCase();
             const passwordInput = document.getElementById('loginPasswordInput').value.trim();
@@ -1064,6 +1184,14 @@
                 const userCredential = await signInWithEmailAndPassword(auth, emailInput, passwordInput);
                 const uid = userCredential.user.uid;
 
+                // Load projects first so site switcher knows all available job sites
+                const projSnap = await getDocs(collection(db, ...PROJECTS_COLLECTION_PATH));
+                if (!projSnap.empty) {
+                    const loaded = [];
+                    projSnap.forEach(d => loaded.push({ id: d.id, ...d.data() }));
+                    window.projects = loaded;
+                }
+
                 const userDocRef = doc(db, ...USERS_COLLECTION_PATH, uid);
                 const userDocSnap = await getDoc(userDocRef);
 
@@ -1074,6 +1202,8 @@
                         id: uid,
                         email: emailInput,
                         name: emailInput.split('@')[0],
+                        roleName: emailInput === MAIN_ADMIN_EMAIL ? 'Main Admin' : 'User',
+                        assignedSites: emailInput === MAIN_ADMIN_EMAIL ? window.projects.map(p => p.id) : [DEFAULT_PROJECT_ID],
                         permissions: { 
                             dailyReports: true, 
                             musterAdmin: true, 
@@ -1083,13 +1213,22 @@
                     };
                 }
 
+                const isMainAdmin = window.currentUserAccount.email === MAIN_ADMIN_EMAIL;
+                const allowedSiteIds = isMainAdmin
+                    ? window.projects.map(p => p.id)
+                    : (Array.isArray(window.currentUserAccount.assignedSites) && window.currentUserAccount.assignedSites.length > 0
+                        ? window.currentUserAccount.assignedSites.filter(id => window.projects.some(p => p.id === id))
+                        : [window.projects[0]?.id || DEFAULT_PROJECT_ID]);
+
+                window.currentProjectId = allowedSiteIds[0] || DEFAULT_PROJECT_ID;
+                updateProjectSwitcherUI(allowedSiteIds);
+                updateSiteBadges();
+
                 applyUserPermissions(window.currentUserAccount);
                 document.getElementById('startupLockModal').classList.add('hidden');
                 errEl.classList.add('hidden');
 
-                // Start live admin listeners only now that login is confirmed
                 startAdminListeners();
-
                 setTimeout(() => { resizeDailyCanvas(); resizeMusterCanvas(); }, 100);
             } catch (error) {
                 console.error("Login failed:", error);
@@ -1100,14 +1239,50 @@
             }
         };
 
+        function updateProjectSwitcherUI(allowedSiteIds) {
+            const wrapper = document.getElementById('projectSwitcherWrapper');
+            const select = document.getElementById('projectSwitcherSelect');
+            if (!wrapper || !select) return;
+
+            const isMainAdmin = window.currentUserAccount?.email === MAIN_ADMIN_EMAIL;
+            const visibleProjects = isMainAdmin
+                ? window.projects
+                : window.projects.filter(p => allowedSiteIds.includes(p.id));
+
+            if (visibleProjects.length <= 1) {
+                wrapper.classList.add('hidden');
+                wrapper.classList.remove('flex');
+                if (visibleProjects.length === 1) {
+                    window.currentProjectId = visibleProjects[0].id;
+                }
+            } else {
+                select.innerHTML = visibleProjects
+                    .map(p => `<option value="${p.id}" ${p.id === window.currentProjectId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`)
+                    .join('');
+                wrapper.classList.remove('hidden');
+                wrapper.classList.add('flex');
+            }
+            updateSiteBadges();
+        }
+
+        window.handleProjectSwitch = function(newSiteId) {
+            if (!newSiteId || newSiteId === window.currentProjectId) return;
+            window.currentProjectId = newSiteId;
+            window.clearDailySelectedPerson();
+            window.clearMusterSelectedPerson();
+            window.clearDailySignatureCanvas();
+            window.clearMusterSignatureCanvas();
+            updateSiteBadges();
+            subscribeActiveSiteListeners();
+        };
+
         window.handleUserLogout = async function() {
             stopAllListeners();
-            try {
-                await signOut(auth);
-            } catch(e) {}
+            try { await signOut(auth); } catch(e) {}
             window.currentUserAccount = null;
             document.getElementById('loginEmailInput').value = '';
             document.getElementById('loginPasswordInput').value = '';
+            document.getElementById('projectSwitcherWrapper').classList.add('hidden');
             document.getElementById('startupLockModal').classList.remove('hidden');
             updateSyncBadge(false, "Signed Out");
             window.switchAppMode('daily');
@@ -1117,12 +1292,13 @@
             const badge = document.getElementById('activeUserBadge');
             const label = document.getElementById('activeUserLabel');
             const adminBtn = document.getElementById('modeUserAdminBtn');
+            const isMainAdmin = user && user.email === MAIN_ADMIN_EMAIL;
 
             badge.classList.remove('hidden');
             badge.classList.add('flex');
-            label.textContent = `${user.name} (${user.email === MAIN_ADMIN_EMAIL ? 'Main Admin' : 'User'})`;
+            label.textContent = `${user.name} (${isMainAdmin ? 'Main Admin' : (user.roleName || 'User')})`;
 
-            if (user && user.email === MAIN_ADMIN_EMAIL) {
+            if (isMainAdmin) {
                 adminBtn.classList.remove('hidden');
                 adminBtn.classList.add('flex');
             } else {
@@ -1135,40 +1311,166 @@
 
             const toggleVisibility = (selector, isPermitted) => {
                 document.querySelectorAll(selector).forEach(el => {
-                    if (isPermitted) {
-                        el.classList.remove('hidden');
-                    } else {
-                        el.classList.add('hidden');
-                    }
+                    if (isPermitted) el.classList.remove('hidden');
+                    else el.classList.add('hidden');
                 });
             };
 
-            toggleVisibility('.perm-dailyReports', !!user.permissions?.dailyReports);
-            toggleVisibility('.perm-musterAdmin', !!user.permissions?.musterAdmin);
-            toggleVisibility('.perm-rosterEdit', !!user.permissions?.rosterEdit);
+            const p = isMainAdmin
+                ? { dailyReports: true, musterAdmin: true, rosterEdit: true, musterReset: true }
+                : (user.permissions || {});
 
-            if (!user.permissions?.dailyReports) {
-                switchDailySubTab('checkin');
-            }
+            toggleVisibility('.perm-dailyReports', !!p.dailyReports);
+            toggleVisibility('.perm-musterAdmin', !!p.musterAdmin);
+            toggleVisibility('.perm-rosterEdit', !!p.rosterEdit);
+            toggleVisibility('.perm-musterReset', !!p.musterReset);
 
-            if (!user.permissions?.musterAdmin) {
-                switchMusterSubTab('checkin');
-            }
+            if (!p.dailyReports) switchDailySubTab('checkin');
+            if (!p.musterAdmin) switchMusterSubTab('checkin');
         }
 
-        // CREATE USER ACCOUNT DIRECTLY IN FIREBASE AUTH & FIRESTORE
-        window.createNewUserAccount = async function() {
-            if (!window.currentUserAccount || window.currentUserAccount.email !== MAIN_ADMIN_EMAIL) {
-                return alert('Unauthorized access.');
+        // --- PROJECTS MANAGEMENT (MAIN ADMIN) ---
+        window.createNewProject = async function() {
+            if (window.currentUserAccount?.email !== MAIN_ADMIN_EMAIL) return alert('Unauthorized.');
+            const nameInput = document.getElementById('newProjectNameInput');
+            const name = nameInput.value.trim();
+            if (!name) return alert('Enter a project/job site name.');
+
+            const id = slugifyId(name);
+            if (window.projects.some(p => p.id === id)) return alert('A project with that name already exists.');
+
+            const newProj = { id, name, createdAt: Date.now() };
+            await setDoc(doc(db, ...PROJECTS_COLLECTION_PATH, id), newProj);
+            nameInput.value = '';
+        };
+
+        window.deleteProject = async function(id) {
+            if (window.currentUserAccount?.email !== MAIN_ADMIN_EMAIL) return alert('Unauthorized.');
+            if (id === DEFAULT_PROJECT_ID) return alert('Project Nova is the primary project and cannot be deleted.');
+            if (confirm('Remove this project from the project list? (Existing Firestore data remains stored safely.)')) {
+                await deleteDoc(doc(db, ...PROJECTS_COLLECTION_PATH, id));
+                if (window.currentProjectId === id) {
+                    window.handleProjectSwitch(DEFAULT_PROJECT_ID);
+                }
             }
+        };
+
+        window.renderProjectsAdmin = function() {
+            const container = document.getElementById('projectsListContainer');
+            const countEl = document.getElementById('projectsCount');
+            if (countEl) countEl.textContent = window.projects.length;
+            if (!container) return;
+
+            container.innerHTML = window.projects.map(p => `
+                <div class="flex items-center gap-2 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold">
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-amber-500"></i>
+                    <span>${escapeHtml(p.name)}</span>
+                    ${p.id !== DEFAULT_PROJECT_ID
+                        ? `<button onclick="deleteProject('${p.id}')" class="text-slate-400 hover:text-red-500 ml-1" title="Remove"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>`
+                        : `<span class="text-[10px] text-emerald-500 bg-emerald-500/10 px-1.5 py-0.5 rounded ml-1">Primary</span>`}
+                </div>
+            `).join('');
+
+            // Update New User Site Assignment checkboxes
+            const sitesBox = document.getElementById('newAccSitesCheckboxes');
+            if (sitesBox) {
+                sitesBox.innerHTML = window.projects.map(p => `
+                    <label class="flex items-center gap-1.5 cursor-pointer text-slate-800 dark:text-slate-200">
+                        <input type="checkbox" class="new-acc-site-cb rounded accent-amber-500" value="${p.id}" ${p.id === DEFAULT_PROJECT_ID ? 'checked' : ''}>
+                        <span>${escapeHtml(p.name)}</span>
+                    </label>
+                `).join('');
+            }
+            lucide.createIcons();
+        };
+
+        // --- CUSTOM ROLES MANAGEMENT (MAIN ADMIN) ---
+        window.createNewRole = async function() {
+            if (window.currentUserAccount?.email !== MAIN_ADMIN_EMAIL) return alert('Unauthorized.');
+            const nameInput = document.getElementById('newRoleNameInput');
+            const name = nameInput.value.trim();
+            if (!name) return alert('Enter a role name.');
+
+            const id = slugifyId(name);
+            const roleObj = {
+                id,
+                name,
+                permissions: {
+                    dailyReports: document.getElementById('rolePermDailyReports').checked,
+                    musterAdmin: document.getElementById('rolePermMusterAdmin').checked,
+                    rosterEdit: document.getElementById('rolePermRosterEdit').checked,
+                    musterReset: document.getElementById('rolePermMusterReset').checked
+                }
+            };
+            await setDoc(doc(db, ...ROLES_COLLECTION_PATH, id), roleObj);
+            nameInput.value = '';
+        };
+
+        window.deleteRole = async function(id) {
+            if (window.currentUserAccount?.email !== MAIN_ADMIN_EMAIL) return alert('Unauthorized.');
+            if (confirm('Delete this role template?')) {
+                await deleteDoc(doc(db, ...ROLES_COLLECTION_PATH, id));
+            }
+        };
+
+        window.applyRoleTemplateToNewUser = function(roleId) {
+            const role = window.roles.find(r => r.id === roleId);
+            if (!role) return;
+            const p = role.permissions || {};
+            document.getElementById('permDailyReports').checked = !!p.dailyReports;
+            document.getElementById('permMusterAdmin').checked = !!p.musterAdmin;
+            document.getElementById('permRosterEdit').checked = !!p.rosterEdit;
+            document.getElementById('permMusterReset').checked = !!p.musterReset;
+        };
+
+        window.renderRolesAdmin = function() {
+            const container = document.getElementById('rolesListContainer');
+            const countEl = document.getElementById('rolesCount');
+            const select = document.getElementById('newAccRoleSelect');
+            if (countEl) countEl.textContent = window.roles.length;
+
+            if (select) {
+                select.innerHTML = `<option value="">-- Custom Permissions --</option>` +
+                    window.roles.map(r => `<option value="${r.id}">${escapeHtml(r.name)}</option>`).join('');
+            }
+            if (!container) return;
+
+            container.innerHTML = window.roles.map(r => {
+                const p = r.permissions || {};
+                const badges = [
+                    p.dailyReports ? 'Daily Reports' : null,
+                    p.musterAdmin ? 'Muster Admin' : null,
+                    p.rosterEdit ? 'Edit Roster' : null,
+                    p.musterReset ? 'Muster Reset' : null
+                ].filter(Boolean);
+                return `
+                    <div class="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl p-3 flex justify-between items-start gap-2">
+                        <div>
+                            <div class="font-bold text-xs text-slate-900 dark:text-white">${escapeHtml(r.name)}</div>
+                            <div class="flex flex-wrap gap-1 mt-1.5">
+                                ${badges.length ? badges.map(b => `<span class="text-[10px] bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 px-1.5 py-0.5 rounded font-semibold">${b}</span>`).join('') : '<span class="text-[10px] text-slate-400">Check-In Only</span>'}
+                            </div>
+                        </div>
+                        <button onclick="deleteRole('${r.id}')" class="text-slate-400 hover:text-red-500 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        };
+
+        // --- USER ACCOUNT MANAGEMENT (MAIN ADMIN) ---
+        window.createNewUserAccount = async function() {
+            if (!window.currentUserAccount || window.currentUserAccount.email !== MAIN_ADMIN_EMAIL) return alert('Unauthorized access.');
 
             const name = document.getElementById('newAccName').value.trim();
             const email = document.getElementById('newAccEmail').value.trim().toLowerCase();
             const password = document.getElementById('newAccPassword').value.trim();
+            const roleId = document.getElementById('newAccRoleSelect').value;
+            const roleObj = window.roles.find(r => r.id === roleId);
+            const assignedSites = Array.from(document.querySelectorAll('.new-acc-site-cb:checked')).map(cb => cb.value);
 
-            if (!name || !email || !password) {
-                return alert('Please fill in all required fields.');
-            }
+            if (!name || !email || !password) return alert('Please fill in name, email, and password.');
+            if (assignedSites.length === 0) return alert('Please assign at least one job site to this user.');
 
             try {
                 const newUserCredential = await createUserWithEmailAndPassword(secondaryAuth, email, password);
@@ -1176,8 +1478,10 @@
 
                 const newAccPayload = {
                     id: newUid,
-                    name: name,
-                    email: email,
+                    name,
+                    email,
+                    roleName: roleObj ? roleObj.name : 'Custom',
+                    assignedSites,
                     permissions: {
                         dailyReports: document.getElementById('permDailyReports').checked,
                         musterAdmin: document.getElementById('permMusterAdmin').checked,
@@ -1192,17 +1496,31 @@
                 document.getElementById('newAccName').value = '';
                 document.getElementById('newAccEmail').value = '';
                 document.getElementById('newAccPassword').value = '';
-
-                alert(`User account for ${email} created successfully in Firebase!`);
+                alert(`User account for ${email} created successfully!`);
             } catch (err) {
                 console.error("Account creation error:", err);
                 alert(`Failed to create account: ${err.message}`);
             }
         };
 
+        window.toggleUserSiteAccess = async function(userId, siteId) {
+            if (window.currentUserAccount?.email !== MAIN_ADMIN_EMAIL) return alert('Unauthorized access.');
+            const u = window.userAccounts.find(x => x.id === userId);
+            if (!u || u.email === MAIN_ADMIN_EMAIL) return;
+
+            const current = Array.isArray(u.assignedSites) ? [...u.assignedSites] : [];
+            const idx = current.indexOf(siteId);
+            if (idx === -1) current.push(siteId);
+            else current.splice(idx, 1);
+
+            if (current.length === 0) return alert('A user must remain assigned to at least one job site.');
+            u.assignedSites = current;
+            if (auth.currentUser) await setDoc(doc(db, ...USERS_COLLECTION_PATH, u.id), u);
+            window.renderUserAccountsTable();
+        };
+
         window.toggleUserPermission = async function(userId, permKey) {
-            if (!window.currentUserAccount || window.currentUserAccount.email !== MAIN_ADMIN_EMAIL) return alert('Unauthorized access.');
-            
+            if (window.currentUserAccount?.email !== MAIN_ADMIN_EMAIL) return alert('Unauthorized access.');
             const u = window.userAccounts.find(x => x.id === userId);
             if (u) {
                 if (!u.permissions) u.permissions = {};
@@ -1213,7 +1531,7 @@
         };
 
         window.deleteUserAccount = async function(userId) {
-            if (!window.currentUserAccount || window.currentUserAccount.email !== MAIN_ADMIN_EMAIL) return alert('Unauthorized access.');
+            if (window.currentUserAccount?.email !== MAIN_ADMIN_EMAIL) return alert('Unauthorized access.');
             const u = window.userAccounts.find(x => x.id === userId);
             if (u && u.email === MAIN_ADMIN_EMAIL) return alert('Cannot delete the primary Admin account.');
 
@@ -1230,17 +1548,32 @@
             document.getElementById('userAccountCount').textContent = window.userAccounts.length;
 
             if (window.userAccounts.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-slate-500">No registered users.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="8" class="p-4 text-center text-slate-500">No registered users.</td></tr>`;
                 return;
             }
 
             tbody.innerHTML = window.userAccounts.map(u => {
                 const isMainAdmin = u.email === MAIN_ADMIN_EMAIL;
                 const p = u.permissions || {};
+                const assigned = Array.isArray(u.assignedSites) ? u.assignedSites : [DEFAULT_PROJECT_ID];
+
+                const siteCheckboxes = isMainAdmin
+                    ? `<span class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">ALL SITES</span>`
+                    : `<div class="flex flex-wrap gap-1.5">${window.projects.map(proj => `
+                        <label class="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded cursor-pointer text-[10px] font-semibold">
+                            <input type="checkbox" ${assigned.includes(proj.id) ? 'checked' : ''} onchange="toggleUserSiteAccess('${u.id}', '${proj.id}')" class="accent-amber-500">
+                            <span>${escapeHtml(proj.name)}</span>
+                        </label>
+                    `).join('')}</div>`;
+
                 return `
                     <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
-                        <td class="p-3 font-bold text-slate-900 dark:text-white">${escapeHtml(u.name)} ${isMainAdmin ? `<span class="text-[10px] text-purple-500 bg-purple-500/10 px-1.5 py-0.5 rounded ml-1">ADMIN</span>` : ''}</td>
+                        <td class="p-3 font-bold text-slate-900 dark:text-white">
+                            ${escapeHtml(u.name)}
+                            <div class="text-[10px] font-semibold ${isMainAdmin ? 'text-purple-500' : 'text-cyan-500'}">${isMainAdmin ? 'MAIN ADMIN' : escapeHtml(u.roleName || 'Custom')}</div>
+                        </td>
                         <td class="p-3 text-slate-600 dark:text-slate-400 font-mono">${escapeHtml(u.email)}</td>
+                        <td class="p-3">${siteCheckboxes}</td>
                         <td class="p-3 text-center"><input type="checkbox" ${p.dailyReports ? 'checked' : ''} ${isMainAdmin ? 'disabled' : ''} onchange="toggleUserPermission('${u.id}', 'dailyReports')" class="accent-purple-600"></td>
                         <td class="p-3 text-center"><input type="checkbox" ${p.musterAdmin ? 'checked' : ''} ${isMainAdmin ? 'disabled' : ''} onchange="toggleUserPermission('${u.id}', 'musterAdmin')" class="accent-purple-600"></td>
                         <td class="p-3 text-center"><input type="checkbox" ${p.rosterEdit ? 'checked' : ''} ${isMainAdmin ? 'disabled' : ''} onchange="toggleUserPermission('${u.id}', 'rosterEdit')" class="accent-purple-600"></td>
@@ -1262,45 +1595,40 @@
             initDateDefaults();
             initFirebaseSync();
 
-            // Enable "Print Signatures" by default on desktop screens; keep off by default on mobile for daily reports (Muster reports always include signatures)
             const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth < 768;
             const printSigCheckbox = document.getElementById('printIncludeSignatures');
-            if (printSigCheckbox) {
-                printSigCheckbox.checked = !isMobile;
-            }
+            if (printSigCheckbox) printSigCheckbox.checked = !isMobile;
             
-            // REFRESH / CLOSE WINDOW RE-AUTHENTICATION GUARD
             initRefreshAuthGuard();
-
             document.getElementById('loginPasswordInput').addEventListener('keypress', (e) => {
                 if (e.key === 'Enter') handleUserLogin();
             });
-
             window.addEventListener('resize', () => { resizeDailyCanvas(); resizeMusterCanvas(); });
         });
 
         function initRefreshAuthGuard() {
             window.addEventListener('beforeunload', () => {
-                try {
-                    signOut(auth);
-                } catch(e) {}
+                try { signOut(auth); } catch(e) {}
             });
         }
 
-        // WORKER QR CODE SCANNED SESSIONS (Available 24/7 — time cutoff removed)
         function checkWorkerUrlMode() {
             const urlParams = new URLSearchParams(window.location.search);
             const modeParam = urlParams.get('mode');
             const typeParam = urlParams.get('type');
+            const siteParam = urlParams.get('site');
+
+            if (siteParam) {
+                window.currentProjectId = siteParam;
+            }
 
             if (modeParam === 'worker') {
                 window.isWorkerOnlyMode = true;
-
                 document.getElementById('startupLockModal').classList.add('hidden');
                 document.getElementById('mainHeaderBar').classList.add('hidden');
                 document.getElementById('workerHeaderBar').classList.remove('hidden');
 
-                document.querySelectorAll('.perm-dailyReports, .perm-musterAdmin, .perm-rosterEdit').forEach(el => el.classList.add('hidden'));
+                document.querySelectorAll('.perm-dailyReports, .perm-musterAdmin, .perm-rosterEdit, .perm-musterReset').forEach(el => el.classList.add('hidden'));
 
                 document.getElementById('dailyWorkerSuccessNote').classList.remove('hidden');
                 document.getElementById('dailyReturnToSignInBtn').classList.add('hidden');
@@ -1322,6 +1650,7 @@
                     document.getElementById('dailyModeWrapper').classList.remove('hidden');
                     document.getElementById('musterModeWrapper').classList.add('hidden');
                 }
+                updateSiteBadges();
                 lucide.createIcons();
             } else {
                 document.getElementById('dailyWorkerSuccessNote').classList.add('hidden');
@@ -1343,14 +1672,10 @@
             window.subscribeDailyLogsForDate(todayStr);
         };
 
-        // FAST INITIALIZATION: Hydrates local cache immediately; Worker Mode loads ONLY roster + today's check-ins
         async function initFirebaseSync() {
-            // Instantly hydrate cached roster so worker search box works in 0ms
-            const cachedRoster = localStorage.getItem('cached_master_roster');
+            const cachedRoster = localStorage.getItem(getRosterCacheKey());
             if (cachedRoster) {
-                try {
-                    window.masterRoster = sortRosterAlphabetically(JSON.parse(cachedRoster));
-                } catch (e) {}
+                try { window.masterRoster = sortRosterAlphabetically(JSON.parse(cachedRoster)); } catch (e) {}
             }
 
             try {
@@ -1361,24 +1686,31 @@
                         await signInAnonymously(auth);
                     }
 
-                    // One-time fast fetch of master roster (no heavy WebSocket overhead)
-                    const rosterSnap = await getDocs(collection(db, ...ROSTER_COLLECTION_PATH));
+                    // Resolve friendly project name if available
+                    try {
+                        const projDoc = await getDoc(doc(db, ...PROJECTS_COLLECTION_PATH, window.currentProjectId));
+                        if (projDoc.exists() && !window.projects.some(p => p.id === projDoc.id)) {
+                            window.projects.push({ id: projDoc.id, ...projDoc.data() });
+                        }
+                    } catch (e) {}
+                    updateSiteBadges();
+
+                    const paths = getSitePaths(window.currentProjectId);
+                    const rosterSnap = await getDocs(collection(db, ...paths.roster));
                     const rosterData = [];
                     rosterSnap.forEach(d => rosterData.push({ id: d.id, ...d.data() }));
                     window.masterRoster = sortRosterAlphabetically(rosterData);
-                    localStorage.setItem('cached_master_roster', JSON.stringify(window.masterRoster));
+                    localStorage.setItem(getRosterCacheKey(), JSON.stringify(window.masterRoster));
 
-                    // Lightweight fetch of today's check-in records only (for duplicate badge check)
                     const urlParams = new URLSearchParams(window.location.search);
-                    const typeParam = urlParams.get('type');
-                    if (typeParam === 'muster') {
-                        const musterSnap = await getDocs(collection(db, ...MUSTER_CHECKINS_PATH));
+                    if (urlParams.get('type') === 'muster') {
+                        const musterSnap = await getDocs(collection(db, ...paths.muster));
                         const musterData = [];
                         musterSnap.forEach(d => musterData.push({ id: d.id, ...d.data() }));
                         window.checkedInRecords = musterData;
                     } else {
                         const todayStr = getShiftDateStr();
-                        const todayQ = query(collection(db, ...DAILY_LOGS_PATH), where("dateStr", "==", todayStr));
+                        const todayQ = query(collection(db, ...paths.daily), where("dateStr", "==", todayStr));
                         const todaySnap = await getDocs(todayQ);
                         const todayLogs = [];
                         todaySnap.forEach(d => todayLogs.push({ id: d.id, ...d.data() }));
@@ -1392,43 +1724,119 @@
             }
         }
 
-        // ADMIN REALTIME LISTENERS: Started only after authenticated admin login
-        function startAdminListeners() {
-            updateSyncBadge(true, "Live Synced Across Devices");
+        function stopSiteListeners() {
+            if (unsubRoster) { unsubRoster(); unsubRoster = null; }
+            if (unsubMuster) { unsubMuster(); unsubMuster = null; }
+            if (unsubOut) { unsubOut(); unsubOut = null; }
+            if (unsubDaily) { unsubDaily(); unsubDaily = null; }
+            currentLogDateFilter = null;
+        }
 
-            unsubRoster = onSnapshot(collection(db, ...ROSTER_COLLECTION_PATH), (snapshot) => {
+        function stopAllListeners() {
+            stopSiteListeners();
+            if (unsubUsers) { unsubUsers(); unsubUsers = null; }
+            if (unsubProjects) { unsubProjects(); unsubProjects = null; }
+            if (unsubRoles) { unsubRoles(); unsubRoles = null; }
+        }
+
+        function stopWorkerListeners() {
+            stopAllListeners();
+            updateSyncBadge(false, "Check-In Completed & Locked");
+        }
+
+        function subscribeActiveSiteListeners() {
+            stopSiteListeners();
+            const paths = getSitePaths(window.currentProjectId);
+
+            // Hydrate cache immediately while live listeners connect
+            const cached = localStorage.getItem(getRosterCacheKey());
+            window.masterRoster = cached ? sortRosterAlphabetically(JSON.parse(cached)) : [];
+            window.checkedInRecords = [];
+            window.outRecords = [];
+            window.dailyLogRecords = [];
+
+            unsubRoster = onSnapshot(collection(db, ...paths.roster), (snapshot) => {
                 const rosterData = [];
-                snapshot.forEach(d => { rosterData.push({ id: d.id, ...d.data() }); });
+                snapshot.forEach(d => rosterData.push({ id: d.id, ...d.data() }));
                 window.masterRoster = sortRosterAlphabetically(rosterData);
-                localStorage.setItem('cached_master_roster', JSON.stringify(window.masterRoster));
+                localStorage.setItem(getRosterCacheKey(), JSON.stringify(window.masterRoster));
                 window.updateDashboardMetrics();
                 window.renderAdminTables();
                 window.renderDailyLogTable();
+                window.renderDailyRosterManagerList();
             });
 
-            unsubMuster = onSnapshot(collection(db, ...MUSTER_CHECKINS_PATH), (snapshot) => {
+            unsubMuster = onSnapshot(collection(db, ...paths.muster), (snapshot) => {
                 const checkinData = [];
-                snapshot.forEach(d => { checkinData.push({ id: d.id, ...d.data() }); });
+                snapshot.forEach(d => checkinData.push({ id: d.id, ...d.data() }));
                 window.checkedInRecords = checkinData;
                 window.updateDashboardMetrics();
                 window.renderAdminTables();
             });
 
-            unsubOut = onSnapshot(collection(db, ...OUT_COLLECTION_PATH), (snapshot) => {
+            unsubOut = onSnapshot(collection(db, ...paths.out), (snapshot) => {
                 const outData = [];
-                snapshot.forEach(d => { outData.push({ id: d.id, ...d.data() }); });
+                snapshot.forEach(d => outData.push({ id: d.id, ...d.data() }));
                 window.outRecords = outData;
                 window.updateDashboardMetrics();
                 window.renderAdminTables();
             });
 
-            // Query only the active date's daily logs instead of downloading the entire historical archive
             const activeDate = document.getElementById('logDateFilter').value || getShiftDateStr();
             window.subscribeDailyLogsForDate(activeDate);
+        }
+
+        function startAdminListeners() {
+            updateSyncBadge(true, "Live Synced Across Devices");
+            subscribeActiveSiteListeners();
+
+            // Seed default projects (Project Nova & Project Parrot) if collection is empty
+            unsubProjects = onSnapshot(collection(db, ...PROJECTS_COLLECTION_PATH), async (snapshot) => {
+                if (snapshot.empty && auth.currentUser) {
+                    const defaults = [
+                        { id: 'project_nova', name: 'Project Nova', createdAt: Date.now() },
+                        { id: 'project_parrot', name: 'Project Parrot', createdAt: Date.now() }
+                    ];
+                    for (const p of defaults) {
+                        await setDoc(doc(db, ...PROJECTS_COLLECTION_PATH, p.id), p);
+                    }
+                    return;
+                }
+                const list = [];
+                snapshot.forEach(d => list.push({ id: d.id, ...d.data() }));
+                list.sort((a, b) => (a.id === DEFAULT_PROJECT_ID ? -1 : b.id === DEFAULT_PROJECT_ID ? 1 : a.name.localeCompare(b.name)));
+                window.projects = list;
+
+                if (window.currentUserAccount) {
+                    const isMainAdmin = window.currentUserAccount.email === MAIN_ADMIN_EMAIL;
+                    const allowed = isMainAdmin ? list.map(p => p.id) : (window.currentUserAccount.assignedSites || [DEFAULT_PROJECT_ID]);
+                    updateProjectSwitcherUI(allowed);
+                }
+                window.renderProjectsAdmin();
+                window.renderUserAccountsTable();
+            });
+
+            // Seed default roles if collection is empty
+            unsubRoles = onSnapshot(collection(db, ...ROLES_COLLECTION_PATH), async (snapshot) => {
+                if (snapshot.empty && auth.currentUser) {
+                    const defaults = [
+                        { id: 'superintendent', name: 'Superintendent', permissions: { dailyReports: true, musterAdmin: true, rosterEdit: false, musterReset: false } },
+                        { id: 'regional_manager', name: 'Regional Manager', permissions: { dailyReports: true, musterAdmin: true, rosterEdit: true, musterReset: false } }
+                    ];
+                    for (const r of defaults) {
+                        await setDoc(doc(db, ...ROLES_COLLECTION_PATH, r.id), r);
+                    }
+                    return;
+                }
+                const list = [];
+                snapshot.forEach(d => list.push({ id: d.id, ...d.data() }));
+                window.roles = list;
+                window.renderRolesAdmin();
+            });
 
             unsubUsers = onSnapshot(collection(db, ...USERS_COLLECTION_PATH), async (snapshot) => {
                 const users = [];
-                snapshot.forEach(d => { users.push({ id: d.id, ...d.data() }); });
+                snapshot.forEach(d => users.push({ id: d.id, ...d.data() }));
                 
                 let adminAcc = users.find(u => u.email === MAIN_ADMIN_EMAIL);
                 if (!adminAcc && auth.currentUser) {
@@ -1436,6 +1844,8 @@
                         id: 'usr_admin_main',
                         name: 'Jason Warren',
                         email: MAIN_ADMIN_EMAIL,
+                        roleName: 'Main Admin',
+                        assignedSites: window.projects.map(p => p.id),
                         permissions: { dailyReports: true, musterAdmin: true, rosterEdit: true, musterReset: true }
                     };
                     await setDoc(doc(db, ...USERS_COLLECTION_PATH, adminAcc.id), adminAcc);
@@ -1454,15 +1864,13 @@
                 return;
             }
             currentLogDateFilter = dateStr;
-            if (unsubDaily) {
-                unsubDaily();
-                unsubDaily = null;
-            }
+            if (unsubDaily) { unsubDaily(); unsubDaily = null; }
 
-            const q = query(collection(db, ...DAILY_LOGS_PATH), where("dateStr", "==", dateStr));
+            const paths = getSitePaths(window.currentProjectId);
+            const q = query(collection(db, ...paths.daily), where("dateStr", "==", dateStr));
             unsubDaily = onSnapshot(q, (snapshot) => {
                 const dailyData = [];
-                snapshot.forEach(d => { dailyData.push({ id: d.id, ...d.data() }); });
+                snapshot.forEach(d => dailyData.push({ id: d.id, ...d.data() }));
                 window.dailyLogRecords = dailyData;
                 window.renderDailyLogTable();
                 window.updateDashboardMetrics();
@@ -1470,44 +1878,26 @@
             });
         };
 
-        function stopAllListeners() {
-            if (unsubRoster) { unsubRoster(); unsubRoster = null; }
-            if (unsubMuster) { unsubMuster(); unsubMuster = null; }
-            if (unsubOut) { unsubOut(); unsubOut = null; }
-            if (unsubDaily) { unsubDaily(); unsubDaily = null; }
-            if (unsubUsers) { unsubUsers(); unsubUsers = null; }
-            currentLogDateFilter = null;
-        }
-
-        function stopWorkerListeners() {
-            stopAllListeners();
-            updateSyncBadge(false, "Check-In Completed & Locked");
-        }
-
         function sortRosterAlphabetically(roster) {
             return roster.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
         }
 
         function sortRecordsByMode(list, sortMode) {
             const copy = [...list];
-            if (sortMode === 'name_desc') {
-                return copy.sort((a, b) => b.name.localeCompare(a.name, undefined, { sensitivity: 'base' }));
-            } else if (sortMode === 'time_asc') {
+            if (sortMode === 'name_desc') return copy.sort((a, b) => b.name.localeCompare(a.name, undefined, { sensitivity: 'base' }));
+            if (sortMode === 'time_asc') {
                 return copy.sort((a, b) => {
-                    const tA = parseRecordTimestamp(a.timestamp);
-                    const tB = parseRecordTimestamp(b.timestamp);
+                    const tA = parseRecordTimestamp(a.timestamp), tB = parseRecordTimestamp(b.timestamp);
                     if (tA === 0 && tB === 0) return a.name.localeCompare(b.name);
-                    if (tA === 0) return 1;
-                    if (tB === 0) return -1;
+                    if (tA === 0) return 1; if (tB === 0) return -1;
                     return tA - tB;
                 });
-            } else if (sortMode === 'time_desc') {
+            }
+            if (sortMode === 'time_desc') {
                 return copy.sort((a, b) => {
-                    const tA = parseRecordTimestamp(a.timestamp);
-                    const tB = parseRecordTimestamp(b.timestamp);
+                    const tA = parseRecordTimestamp(a.timestamp), tB = parseRecordTimestamp(b.timestamp);
                     if (tA === 0 && tB === 0) return a.name.localeCompare(b.name);
-                    if (tA === 0) return 1;
-                    if (tB === 0) return -1;
+                    if (tA === 0) return 1; if (tB === 0) return -1;
                     return tB - tA;
                 });
             }
@@ -1518,96 +1908,90 @@
             const badge = document.getElementById('syncStatusBadge');
             const statusText = document.getElementById('syncStatusText');
             if (badge && statusText) {
-                if (online) {
-                    badge.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block animate-pulse";
-                    statusText.className = "text-emerald-600 dark:text-emerald-400 font-bold";
-                } else {
-                    badge.className = "w-2.5 h-2.5 rounded-full bg-amber-500 inline-block";
-                    statusText.className = "text-amber-600 dark:text-amber-400 font-bold";
-                }
+                badge.className = online ? "w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block animate-pulse" : "w-2.5 h-2.5 rounded-full bg-amber-500 inline-block";
+                statusText.className = online ? "text-emerald-600 dark:text-emerald-400 font-bold" : "text-amber-600 dark:text-amber-400 font-bold";
                 statusText.textContent = text;
             }
         }
 
-        // Compress signature canvas to a lightweight 200x65 PNG for fast Firestore writes and fast mobile printing
         function getCompressedSignature(sourceCanvas) {
             const tempCanvas = document.createElement('canvas');
             tempCanvas.width = 200;
             tempCanvas.height = 65;
-            const tCtx = tempCanvas.getContext('2d');
-            tCtx.drawImage(sourceCanvas, 0, 0, 200, 65);
+            tempCanvas.getContext('2d').drawImage(sourceCanvas, 0, 0, 200, 65);
             return tempCanvas.toDataURL('image/png');
         }
 
         window.dbSaveMusterCheckIn = async function(record) {
+            const paths = getSitePaths(window.currentProjectId);
             if (auth.currentUser) {
-                await setDoc(doc(db, ...MUSTER_CHECKINS_PATH, record.id), record);
-                await deleteDoc(doc(db, ...OUT_COLLECTION_PATH, record.id)).catch(() => {});
+                await setDoc(doc(db, ...paths.muster, record.id), record);
+                await deleteDoc(doc(db, ...paths.out, record.id)).catch(() => {});
             }
         };
 
         window.dbSaveDailyLog = async function(record) {
-            if (auth.currentUser) await setDoc(doc(db, ...DAILY_LOGS_PATH, record.id), record);
+            const paths = getSitePaths(window.currentProjectId);
+            if (auth.currentUser) await setDoc(doc(db, ...paths.daily, record.id), record);
             window.renderDailyLogTable();
             window.updateDashboardMetrics();
             window.renderAdminTables();
         };
 
         window.dbDeleteDailyLog = async function(recordId) {
+            const paths = getSitePaths(window.currentProjectId);
             window.dailyLogRecords = window.dailyLogRecords.filter(r => r.id !== recordId);
             window.renderDailyLogTable();
             window.updateDashboardMetrics();
             window.renderAdminTables();
-            if (auth.currentUser) {
-                await deleteDoc(doc(db, ...DAILY_LOGS_PATH, recordId)).catch(() => {});
-            }
+            if (auth.currentUser) await deleteDoc(doc(db, ...paths.daily, recordId)).catch(() => {});
         };
 
         window.dbAddPerson = async function(person) {
-            if (!window.currentUserAccount?.permissions?.rosterEdit) return alert('No permission to modify roster.');
+            if (window.currentUserAccount?.email !== MAIN_ADMIN_EMAIL && !window.currentUserAccount?.permissions?.rosterEdit) return alert('No permission to modify roster.');
+            const paths = getSitePaths(window.currentProjectId);
             window.masterRoster.push(person);
             sortRosterAlphabetically(window.masterRoster);
-            localStorage.setItem('cached_master_roster', JSON.stringify(window.masterRoster));
+            localStorage.setItem(getRosterCacheKey(), JSON.stringify(window.masterRoster));
             window.updateDashboardMetrics();
             window.renderAdminTables();
             window.renderDailyLogTable();
             window.renderDailyRosterManagerList();
-            if (auth.currentUser) await setDoc(doc(db, ...ROSTER_COLLECTION_PATH, person.id), person);
+            if (auth.currentUser) await setDoc(doc(db, ...paths.roster, person.id), person);
         };
 
         window.dbUpdatePerson = async function(person) {
-            if (!window.currentUserAccount?.permissions?.rosterEdit) return alert('No permission to modify roster.');
+            if (window.currentUserAccount?.email !== MAIN_ADMIN_EMAIL && !window.currentUserAccount?.permissions?.rosterEdit) return alert('No permission to modify roster.');
+            const paths = getSitePaths(window.currentProjectId);
             const index = window.masterRoster.findIndex(p => p.id === person.id);
             if (index !== -1) {
                 window.masterRoster[index] = person;
                 sortRosterAlphabetically(window.masterRoster);
-                localStorage.setItem('cached_master_roster', JSON.stringify(window.masterRoster));
+                localStorage.setItem(getRosterCacheKey(), JSON.stringify(window.masterRoster));
                 window.updateDashboardMetrics();
                 window.renderAdminTables();
                 window.renderDailyLogTable();
                 window.renderDailyRosterManagerList();
-                if (auth.currentUser) await setDoc(doc(db, ...ROSTER_COLLECTION_PATH, person.id), person);
+                if (auth.currentUser) await setDoc(doc(db, ...paths.roster, person.id), person);
             }
         };
 
         window.dbRemovePerson = async function(id) {
-            if (!window.currentUserAccount?.permissions?.rosterEdit) return alert('No permission to modify roster.');
+            if (window.currentUserAccount?.email !== MAIN_ADMIN_EMAIL && !window.currentUserAccount?.permissions?.rosterEdit) return alert('No permission to modify roster.');
+            const paths = getSitePaths(window.currentProjectId);
             window.masterRoster = window.masterRoster.filter(p => p.id !== id);
-            localStorage.setItem('cached_master_roster', JSON.stringify(window.masterRoster));
+            localStorage.setItem(getRosterCacheKey(), JSON.stringify(window.masterRoster));
             window.updateDashboardMetrics();
             window.renderAdminTables();
             window.renderDailyLogTable();
             window.renderDailyRosterManagerList();
-            if (auth.currentUser) {
-                await deleteDoc(doc(db, ...ROSTER_COLLECTION_PATH, id));
-            }
+            if (auth.currentUser) await deleteDoc(doc(db, ...paths.roster, id));
         };
 
         function initClock() {
             function updateClock() {
-                const now = new Date();
                 const clockEl = document.getElementById('liveClock');
-                if (clockEl) clockEl.textContent = now.toLocaleTimeString('en-US', { hour12: true, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                if (clockEl) clockEl.textContent = new Date().toLocaleTimeString('en-US', { hour12: true, hour: '2-digit', minute: '2-digit', second: '2-digit' });
             }
             updateClock();
             setInterval(updateClock, 1000);
@@ -1623,7 +2007,6 @@
             const modeDailyBtn = document.getElementById('modeDailyBtn');
             const modeMusterBtn = document.getElementById('modeMusterBtn');
             const modeUserAdminBtn = document.getElementById('modeUserAdminBtn');
-
             const headerTitle = document.getElementById('headerTitleText');
             const headerIcon = document.getElementById('headerBrandIcon');
 
@@ -1635,12 +2018,10 @@
             if (modeMusterBtn) modeMusterBtn.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white";
             
             if (window.currentUserAccount && window.currentUserAccount.email === MAIN_ADMIN_EMAIL) {
-                if (modeUserAdminBtn) modeUserAdminBtn.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition items-center gap-1.5 bg-purple-600/20 text-purple-400 hover:bg-purple-600 hover:text-white";
-            } else {
-                if (modeUserAdminBtn) {
-                    modeUserAdminBtn.classList.add('hidden');
-                    modeUserAdminBtn.classList.remove('flex');
-                }
+                if (modeUserAdminBtn) modeUserAdminBtn.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-purple-600/20 text-purple-400 hover:bg-purple-600 hover:text-white";
+            } else if (modeUserAdminBtn) {
+                modeUserAdminBtn.classList.add('hidden');
+                modeUserAdminBtn.classList.remove('flex');
             }
 
             if (mode === 'daily') {
@@ -1654,7 +2035,6 @@
                 if (modeMusterBtn) modeMusterBtn.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-red-600 text-white shadow-md";
                 if (headerTitle) headerTitle.innerHTML = 'EMERGENCY MUSTER <span class="text-xs font-normal text-slate-400">/ REGISTRO EMERGENCIA</span>';
                 if (headerIcon) headerIcon.className = "bg-red-600 text-white p-2.5 rounded-xl flex items-center justify-center shadow-lg shadow-red-900/30";
-                // Ensure today's logs are active for Muster expected count
                 const todayStr = getShiftDateStr();
                 if (currentLogDateFilter !== todayStr) {
                     document.getElementById('logDateFilter').value = todayStr;
@@ -1664,26 +2044,28 @@
             } else if (mode === 'userAdmin' && window.currentUserAccount && window.currentUserAccount.email === MAIN_ADMIN_EMAIL) {
                 userAdminWrapper.classList.remove('hidden');
                 if (modeUserAdminBtn) modeUserAdminBtn.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-purple-600 text-white shadow-md";
-                if (headerTitle) headerTitle.innerHTML = 'USER ADMINISTRATION <span class="text-xs font-normal text-slate-400">/ ADMINISTRACIÓN DE USUARIOS</span>';
+                if (headerTitle) headerTitle.innerHTML = 'ADMIN PANEL <span class="text-xs font-normal text-slate-400">/ PANEL DE ADMINISTRACIÓN</span>';
                 if (headerIcon) headerIcon.className = "bg-purple-600 text-white p-2.5 rounded-xl flex items-center justify-center shadow-lg shadow-purple-900/30";
+                window.renderProjectsAdmin();
+                window.renderRolesAdmin();
                 window.renderUserAccountsTable();
             }
         };
 
         window.openQrModal = function() {
-            window.switchQrModalMode(window.currentAppMode || 'daily');
+            window.switchQrModalMode(window.currentAppMode === 'muster' ? 'muster' : 'daily');
             document.getElementById('qrModal').classList.remove('hidden');
         };
 
         window.switchQrModalMode = function(type) {
             window.currentQrType = type;
             const baseUrl = window.location.href.split('?')[0];
-            const workerUrl = `${baseUrl}?mode=worker&type=${type}`;
+            const workerUrl = `${baseUrl}?mode=worker&type=${type}&site=${encodeURIComponent(window.currentProjectId)}`;
             document.getElementById('qrUrlInput').value = workerUrl;
+            document.getElementById('qrSiteSubtitle').textContent = getActiveProjectName();
 
             const tabDaily = document.getElementById('qrTabDaily');
             const tabMuster = document.getElementById('qrTabMuster');
-
             if (type === 'daily') {
                 tabDaily.className = "flex-1 py-2 rounded-lg transition bg-amber-500 text-slate-950 font-bold";
                 tabMuster.className = "flex-1 py-2 rounded-lg transition text-slate-400 hover:text-white";
@@ -1691,15 +2073,10 @@
                 tabMuster.className = "flex-1 py-2 rounded-lg transition bg-red-600 text-white font-bold";
                 tabDaily.className = "flex-1 py-2 rounded-lg transition text-slate-400 hover:text-white";
             }
-
-            const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(workerUrl)}`;
-            document.getElementById('qrCodeImage').src = qrApiUrl;
+            document.getElementById('qrCodeImage').src = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(workerUrl)}`;
         };
 
-        window.closeQrModal = function() {
-            document.getElementById('qrModal').classList.add('hidden');
-        };
-
+        window.closeQrModal = function() { document.getElementById('qrModal').classList.add('hidden'); };
         window.copyQrUrl = function() {
             const input = document.getElementById('qrUrlInput');
             input.select();
@@ -1719,7 +2096,6 @@
             dailyCanvas.addEventListener('mouseup', handleDailyPointerUp);
             resizeDailyCanvas();
         }
-
         function resizeDailyCanvas() {
             if (!dailyCanvas) return;
             const rect = dailyCanvas.getBoundingClientRect();
@@ -1730,7 +2106,6 @@
             dailyCtx.strokeStyle = '#0284C7'; dailyCtx.lineWidth = 3; dailyCtx.lineCap = 'round'; dailyCtx.lineJoin = 'round';
             if (dailyHasSignature) clearDailySignatureCanvas();
         }
-
         function handleDailyPointerDown(e) {
             e.preventDefault(); dailyIsDrawing = true; dailyHasSignature = true;
             document.getElementById('dailyCanvasPlaceholder').classList.add('hidden');
@@ -1764,7 +2139,6 @@
             musterCanvas.addEventListener('mouseup', handleMusterPointerUp);
             resizeMusterCanvas();
         }
-
         function resizeMusterCanvas() {
             if (!musterCanvas) return;
             const rect = musterCanvas.getBoundingClientRect();
@@ -1775,7 +2149,6 @@
             musterCtx.strokeStyle = '#EF4444'; musterCtx.lineWidth = 3; musterCtx.lineCap = 'round'; musterCtx.lineJoin = 'round';
             if (musterHasSignature) clearMusterSignatureCanvas();
         }
-
         function handleMusterPointerDown(e) {
             e.preventDefault(); musterIsDrawing = true; musterHasSignature = true;
             document.getElementById('musterCanvasPlaceholder').classList.add('hidden');
@@ -1800,7 +2173,7 @@
 
         window.switchDailySubTab = function(sub) {
             if (window.isWorkerOnlyMode && sub === 'log') return;
-            if (sub === 'log' && !window.currentUserAccount?.permissions?.dailyReports) return alert('Access to Daily Reports is restricted.');
+            if (sub === 'log' && window.currentUserAccount?.email !== MAIN_ADMIN_EMAIL && !window.currentUserAccount?.permissions?.dailyReports) return alert('Access to Daily Reports is restricted.');
 
             const checkView = document.getElementById('dailyCheckInView');
             const logView = document.getElementById('dailyLogView');
@@ -1809,7 +2182,6 @@
 
             checkView.classList.add('hidden');
             logView.classList.add('hidden');
-
             btnCheck.className = btnLog.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 transition";
 
             if (sub === 'checkin') {
@@ -1826,7 +2198,7 @@
 
         window.switchMusterSubTab = function(sub) {
             if (window.isWorkerOnlyMode && sub === 'admin') return;
-            if (sub === 'admin' && !window.currentUserAccount?.permissions?.musterAdmin) return alert('Access to Muster Dashboard is restricted.');
+            if (sub === 'admin' && window.currentUserAccount?.email !== MAIN_ADMIN_EMAIL && !window.currentUserAccount?.permissions?.musterAdmin) return alert('Access to Muster Dashboard is restricted.');
 
             const checkView = document.getElementById('musterCheckInView');
             const adminView = document.getElementById('musterAdminView');
@@ -1835,7 +2207,6 @@
 
             checkView.classList.add('hidden');
             adminView.classList.add('hidden');
-
             btnCheck.className = btnAdmin.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 transition";
 
             if (sub === 'checkin') {
@@ -1858,22 +2229,17 @@
             const signedTodaySet = new Set(window.dailyLogRecords.filter(r => r.dateStr === todayDateStr).map(r => r.personId));
             const matches = window.masterRoster.filter(p => p.name.toLowerCase().includes(input));
             
-            if (matches.length === 0) {
-                listContainer.innerHTML = `<div class="p-4 text-center text-xs text-slate-500">No personnel found / No se encontraron personas</div>`;
-            } else {
-                listContainer.innerHTML = matches.map(person => {
-                    const alreadySigned = signedTodaySet.has(person.id);
-                    return `
-                        <div onclick="selectDailyPerson('${person.id}')" class="p-3 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer flex justify-between items-center transition">
-                            <div class="font-bold text-slate-900 dark:text-white text-sm">
-                                ${escapeHtml(person.name)}
-                                ${alreadySigned ? `<span class="ml-2 text-xs text-emerald-500 font-semibold">[Signed Today / Registrado Hoy]</span>` : ''}
-                            </div>
-                            <span class="text-xs text-slate-500">Tap to select &rarr;</span>
+            listContainer.innerHTML = matches.length === 0
+                ? `<div class="p-4 text-center text-xs text-slate-500">No personnel found / No se encontraron personas</div>`
+                : matches.map(person => `
+                    <div onclick="selectDailyPerson('${person.id}')" class="p-3 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer flex justify-between items-center transition">
+                        <div class="font-bold text-slate-900 dark:text-white text-sm">
+                            ${escapeHtml(person.name)}
+                            ${signedTodaySet.has(person.id) ? `<span class="ml-2 text-xs text-emerald-500 font-semibold">[Signed Today / Registrado Hoy]</span>` : ''}
                         </div>
-                    `;
-                }).join('');
-            }
+                        <span class="text-xs text-slate-500">Tap to select &rarr;</span>
+                    </div>
+                `).join('');
             listContainer.classList.remove('hidden');
         };
 
@@ -1904,16 +2270,15 @@
         };
 
         window.submitDailyCheckIn = async function() {
-            if (!window.dailySelectedPerson) { alert('Please select your name / Por favor seleccione su nombre.'); return; }
-            if (!dailyHasSignature) { alert('Digital signature is required / Firma requerida.'); return; }
+            if (!window.dailySelectedPerson) return alert('Please select your name / Por favor seleccione su nombre.');
+            if (!dailyHasSignature) return alert('Digital signature is required / Firma requerida.');
 
             const signatureImg = getCompressedSignature(dailyCanvas);
             const now = new Date();
             const dateStr = getShiftDateStr(now);
             const timestamp = formatTimestampToMMDDYYYYTime(now);
-            
             const recordId = `${window.dailySelectedPerson.id}_${dateStr}`;
-            const record = { id: recordId, personId: window.dailySelectedPerson.id, name: window.dailySelectedPerson.name, dateStr: dateStr, timestamp: timestamp, signatureImg: signatureImg };
+            const record = { id: recordId, personId: window.dailySelectedPerson.id, name: window.dailySelectedPerson.name, dateStr, timestamp, signatureImg };
 
             window.dailyLogRecords = window.dailyLogRecords.filter(r => r.id !== recordId);
             window.dailyLogRecords.push(record);
@@ -1923,9 +2288,7 @@
             document.getElementById('dailyConfirmTime').textContent = timestamp;
             document.getElementById('dailySuccessOverlay').classList.remove('hidden');
 
-            if (window.isWorkerOnlyMode) {
-                stopWorkerListeners();
-            }
+            if (window.isWorkerOnlyMode) stopWorkerListeners();
         };
 
         window.resetDailyCheckInForm = function() {
@@ -1952,100 +2315,54 @@
             document.getElementById('dailyStatMissing').textContent = missingCount;
             document.getElementById('dailyStatPercent').textContent = `${percent}%`;
 
-            // Apply Search, Status Filter, and Sort
             const searchQuery = (document.getElementById('dailyLogSearchInput')?.value || '').toLowerCase().trim();
             const statusFilter = document.getElementById('dailyLogStatusFilter')?.value || 'signed';
             const sortMode = document.getElementById('dailyLogSortSelect')?.value || 'name_asc';
+            const canEditRoster = window.currentUserAccount?.email === MAIN_ADMIN_EMAIL || !!window.currentUserAccount?.permissions?.rosterEdit;
 
             let displayItems = [];
             if (statusFilter === 'signed') {
-                displayItems = signedForDate.map(r => ({
-                    isSigned: true,
-                    id: r.id,
-                    personId: r.personId,
-                    name: r.name,
-                    dateStr: r.dateStr,
-                    timestamp: r.timestamp,
-                    signatureImg: r.signatureImg
-                }));
+                displayItems = signedForDate.map(r => ({ isSigned: true, ...r }));
             } else if (statusFilter === 'missing') {
-                displayItems = window.masterRoster
-                    .filter(p => !signedMap.has(p.id))
-                    .map(p => ({
-                        isSigned: false,
-                        personId: p.id,
-                        name: p.name,
-                        timestamp: ''
-                    }));
+                displayItems = window.masterRoster.filter(p => !signedMap.has(p.id)).map(p => ({ isSigned: false, personId: p.id, name: p.name, timestamp: '' }));
             } else {
-                displayItems = window.masterRoster.map(p => {
-                    const rec = signedMap.get(p.id);
-                    if (rec) {
-                        return {
-                            isSigned: true,
-                            id: rec.id,
-                            personId: rec.personId,
-                            name: rec.name,
-                            dateStr: rec.dateStr,
-                            timestamp: rec.timestamp,
-                            signatureImg: rec.signatureImg
-                        };
-                    }
-                    return {
-                        isSigned: false,
-                        personId: p.id,
-                        name: p.name,
-                        timestamp: ''
-                    };
-                });
+                displayItems = window.masterRoster.map(p => signedMap.has(p.id) ? { isSigned: true, ...signedMap.get(p.id) } : { isSigned: false, personId: p.id, name: p.name, timestamp: '' });
             }
 
-            if (searchQuery) {
-                displayItems = displayItems.filter(item => item.name.toLowerCase().includes(searchQuery));
-            }
-
+            if (searchQuery) displayItems = displayItems.filter(item => item.name.toLowerCase().includes(searchQuery));
             displayItems = sortRecordsByMode(displayItems, sortMode);
 
             const countBadge = document.getElementById('dailyLogCount');
             if (countBadge) countBadge.textContent = displayItems.length;
 
             const tbody = document.getElementById('dailyLogTableBody');
-            if (tbody) {
-                if (displayItems.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-500">No matching records found for this date/filter.</td></tr>`;
-                } else {
-                    tbody.innerHTML = displayItems.map((r, i) => {
-                        if (r.isSigned) {
-                            return `
-                                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/55 transition">
-                                    <td class="p-3.5 text-slate-500 dark:text-slate-400 font-mono">${i + 1}</td>
-                                    <td class="p-3.5 font-bold text-slate-900 dark:text-white">${escapeHtml(r.name)}</td>
-                                    <td class="p-3.5 text-amber-600 dark:text-amber-400 font-mono text-xs">${formatToMMDDYYYY(r.dateStr)} ${r.timestamp.includes(' ') ? r.timestamp.split(' ').slice(1).join(' ') : r.timestamp}</td>
-                                    <td class="p-3.5">${r.signatureImg && r.signatureImg.startsWith('data:') ? `<img src="${r.signatureImg}" class="h-8 max-w-[120px] bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded p-1 object-contain">` : `<span class="text-xs font-bold text-emerald-500">${r.signatureImg || '[Signed]'}</span>`}</td>
-                                    <td class="p-3.5 text-right"><button onclick="deleteDailyLogRecord('${r.id}')" class="text-xs text-red-500 hover:text-red-600 bg-red-500/10 p-2 rounded-lg transition">Remove</button></td>
-                                </tr>
-                            `;
-                        } else {
-                            return `
-                                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/55 transition bg-amber-500/5">
-                                    <td class="p-3.5 text-slate-500 dark:text-slate-400 font-mono">${i + 1}</td>
-                                    <td class="p-3.5 font-bold text-slate-900 dark:text-white">${escapeHtml(r.name)}</td>
-                                    <td class="p-3.5 text-slate-400 font-mono text-xs">---</td>
-                                    <td class="p-3.5"><span class="text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-lg">Not Signed In</span></td>
-                                    <td class="p-3.5 text-right"><span class="text-xs text-slate-400">Pending</span></td>
-                                </tr>
-                            `;
-                        }
-                    }).join('');
-                }
+            if (!tbody) return;
+            if (displayItems.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-500">No matching records found for this date/filter.</td></tr>`;
+            } else {
+                tbody.innerHTML = displayItems.map((r, i) => r.isSigned ? `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/55 transition">
+                        <td class="p-3.5 text-slate-500 dark:text-slate-400 font-mono">${i + 1}</td>
+                        <td class="p-3.5 font-bold text-slate-900 dark:text-white">${escapeHtml(r.name)}</td>
+                        <td class="p-3.5 text-amber-600 dark:text-amber-400 font-mono text-xs">${formatToMMDDYYYY(r.dateStr)} ${r.timestamp.includes(' ') ? r.timestamp.split(' ').slice(1).join(' ') : r.timestamp}</td>
+                        <td class="p-3.5">${r.signatureImg && r.signatureImg.startsWith('data:') ? `<img src="${r.signatureImg}" class="h-8 max-w-[120px] bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded p-1 object-contain">` : `<span class="text-xs font-bold text-emerald-500">${r.signatureImg || '[Signed]'}</span>`}</td>
+                        <td class="p-3.5 text-right ${canEditRoster ? '' : 'hidden'}"><button onclick="deleteDailyLogRecord('${r.id}')" class="text-xs text-red-500 hover:text-red-600 bg-red-500/10 p-2 rounded-lg transition">Remove</button></td>
+                    </tr>
+                ` : `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/55 transition bg-amber-500/5">
+                        <td class="p-3.5 text-slate-500 dark:text-slate-400 font-mono">${i + 1}</td>
+                        <td class="p-3.5 font-bold text-slate-900 dark:text-white">${escapeHtml(r.name)}</td>
+                        <td class="p-3.5 text-slate-400 font-mono text-xs">---</td>
+                        <td class="p-3.5"><span class="text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-lg">Not Signed In</span></td>
+                        <td class="p-3.5 text-right ${canEditRoster ? '' : 'hidden'}"><span class="text-xs text-slate-400">Pending</span></td>
+                    </tr>
+                `).join('');
             }
         };
 
         window.deleteDailyLogRecord = async function(recordId) {
-            if (!window.currentUserAccount?.permissions?.rosterEdit) return alert('No permission to remove log entries.');
-            if (confirm("Remove this sign-in record? / ¿Eliminar este registro de asistencia?")) {
-                await window.dbDeleteDailyLog(recordId);
-            }
+            if (window.currentUserAccount?.email !== MAIN_ADMIN_EMAIL && !window.currentUserAccount?.permissions?.rosterEdit) return alert('No permission to remove log entries.');
+            if (confirm("Remove this sign-in record? / ¿Eliminar este registro de asistencia?")) await window.dbDeleteDailyLog(recordId);
         };
 
         window.switchDailyAdminSubTab = function(sub) {
@@ -2056,16 +2373,12 @@
             const btnRoster = document.getElementById('dailyAdminSubRosterBtn');
 
             if (sub === 'logs') {
-                logsContainer.classList.remove('hidden');
-                rosterContainer.classList.add('hidden');
-                logsControls.classList.remove('hidden');
+                logsContainer.classList.remove('hidden'); rosterContainer.classList.add('hidden'); logsControls.classList.remove('hidden');
                 btnLogs.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 text-slate-950 flex items-center gap-2 transition";
-                btnRoster.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 transition";
+                btnRoster.className = "perm-rosterEdit px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 transition";
             } else {
-                logsContainer.classList.add('hidden');
-                rosterContainer.classList.remove('hidden');
-                logsControls.classList.add('hidden');
-                btnRoster.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 text-slate-950 flex items-center gap-2 transition";
+                logsContainer.classList.add('hidden'); rosterContainer.classList.remove('hidden'); logsControls.classList.add('hidden');
+                btnRoster.className = "perm-rosterEdit px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 text-slate-950 flex items-center gap-2 transition";
                 btnLogs.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 transition";
                 window.renderDailyRosterManagerList();
             }
@@ -2075,28 +2388,22 @@
             const container = document.getElementById('dailyMasterRosterList');
             if (!container) return;
             document.getElementById('dailyRosterTotalCount').textContent = window.masterRoster.length;
-            
             const searchQuery = (document.getElementById('dailyRosterSearchInput')?.value || '').toLowerCase().trim();
             const filteredRoster = window.masterRoster.filter(p => p.name.toLowerCase().includes(searchQuery));
+            const canEditRoster = window.currentUserAccount?.email === MAIN_ADMIN_EMAIL || !!window.currentUserAccount?.permissions?.rosterEdit;
 
-            if (filteredRoster.length === 0) { 
-                container.innerHTML = `<div class="p-4 text-center text-xs text-slate-500">No personnel match search.</div>`; 
-                return; 
+            if (filteredRoster.length === 0) {
+                container.innerHTML = `<div class="p-4 text-center text-xs text-slate-500">No personnel match search.</div>`;
+                return;
             }
-
-            const canEditRoster = window.currentUserAccount?.permissions?.rosterEdit;
-
             container.innerHTML = filteredRoster.map(p => `
                 <div class="p-3 flex justify-between items-center hover:bg-slate-50 dark:hover:bg-slate-800/60 transition">
-                    <div>
-                        <span class="font-bold text-slate-900 dark:text-white text-sm">${escapeHtml(p.name)}</span>
-                    </div>
+                    <span class="font-bold text-slate-900 dark:text-white text-sm">${escapeHtml(p.name)}</span>
                     ${canEditRoster ? `
                     <div class="flex items-center gap-2">
                         <button onclick="editRosterItem('${p.id}')" class="text-xs text-amber-600 dark:text-amber-400 hover:text-amber-700 bg-amber-500/10 px-3 py-1.5 rounded-lg font-bold transition flex items-center gap-1"><i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Edit / Editar</button>
                         <button onclick="deleteRosterItem('${p.id}')" class="text-xs text-slate-400 hover:text-red-500 p-1.5 transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-                    </div>
-                    ` : `<span class="text-xs text-slate-400 font-semibold">[View Only]</span>`}
+                    </div>` : `<span class="text-xs text-slate-400 font-semibold">[View Only]</span>`}
                 </div>
             `).join('');
             lucide.createIcons();
@@ -2105,75 +2412,56 @@
         window.addSinglePersonnelFromDaily = async function() {
             const name = document.getElementById('dailyAddNameInput').value.trim();
             if (!name) return alert('Enter name.');
-            await window.dbAddPerson({ id: 'p_' + Date.now() + Math.random().toString(36).substr(2, 4), name: name });
+            await window.dbAddPerson({ id: 'p_' + Date.now() + Math.random().toString(36).substr(2, 4), name });
             document.getElementById('dailyAddNameInput').value = '';
-            window.renderDailyRosterManagerList();
         };
-
         window.editRosterItem = async function(id) {
             const p = window.masterRoster.find(x => x.id === id);
             if (!p) return;
             const newName = prompt("Edit full name / Editar nombre:", p.name);
             if (newName === null) return;
-            const trimmedName = newName.trim();
-            if (!trimmedName) return alert("Name cannot be empty.");
-
-            p.name = trimmedName;
-            delete p.badgeId;
+            const trimmed = newName.trim();
+            if (!trimmed) return alert("Name cannot be empty.");
+            p.name = trimmed;
             await window.dbUpdatePerson(p);
-            window.renderDailyRosterManagerList();
         };
-
         window.bulkImportPersonnelFromDaily = async function() {
             const raw = document.getElementById('dailyBulkImportInput').value;
             if (!raw.trim()) return alert('Paste names.');
-            const lines = raw.split('\n'); let count = 0;
-            for (const line of lines) {
+            let count = 0;
+            for (const line of raw.split('\n')) {
                 const name = line.trim();
                 if (name) {
-                    await window.dbAddPerson({ id: 'p_' + Date.now() + Math.random().toString(36).substr(2, 4), name: name });
+                    await window.dbAddPerson({ id: 'p_' + Date.now() + Math.random().toString(36).substr(2, 4), name });
                     count++;
                 }
             }
             document.getElementById('dailyBulkImportInput').value = '';
             alert(`Imported ${count} names.`);
-            window.renderDailyRosterManagerList();
         };
-
         window.deleteRosterItem = async function(id) {
-            if (confirm("Delete person from master roster?")) {
-                await window.dbRemovePerson(id);
-                window.renderDailyRosterManagerList();
-            }
+            if (confirm("Delete person from master roster?")) await window.dbRemovePerson(id);
         };
 
         window.filterMusterDropdownList = function() {
             const input = document.getElementById('musterNameSearchInput').value.toLowerCase().trim();
             const listContainer = document.getElementById('musterDropdownList');
             if (!input) { listContainer.classList.add('hidden'); return; }
-
             const checkedSet = new Set(window.checkedInRecords.map(c => c.id));
             const matches = window.masterRoster.filter(p => p.name.toLowerCase().includes(input));
-            
-            if (matches.length === 0) {
-                listContainer.innerHTML = `<div class="p-4 text-center text-xs text-slate-500">No personnel found / No se encontraron personas</div>`;
-            } else {
-                listContainer.innerHTML = matches.map(person => {
-                    const alreadyChecked = checkedSet.has(person.id);
-                    return `
-                        <div onclick="selectMusterPerson('${person.id}')" class="p-3 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer flex justify-between items-center transition">
-                            <div class="font-bold text-slate-900 dark:text-white text-sm">
-                                ${escapeHtml(person.name)}
-                                ${alreadyChecked ? `<span class="ml-2 text-xs text-emerald-500 font-semibold">[Already Accounted / Ya Contabilizado]</span>` : ''}
-                            </div>
-                            <span class="text-xs text-slate-500">Tap to select &rarr;</span>
+            listContainer.innerHTML = matches.length === 0
+                ? `<div class="p-4 text-center text-xs text-slate-500">No personnel found / No se encontraron personas</div>`
+                : matches.map(person => `
+                    <div onclick="selectMusterPerson('${person.id}')" class="p-3 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer flex justify-between items-center transition">
+                        <div class="font-bold text-slate-900 dark:text-white text-sm">
+                            ${escapeHtml(person.name)}
+                            ${checkedSet.has(person.id) ? `<span class="ml-2 text-xs text-emerald-500 font-semibold">[Already Accounted / Ya Contabilizado]</span>` : ''}
                         </div>
-                    `;
-                }).join('');
-            }
+                        <span class="text-xs text-slate-500">Tap to select &rarr;</span>
+                    </div>
+                `).join('');
             listContainer.classList.remove('hidden');
         };
-
         window.selectMusterPerson = function(id) {
             window.musterSelectedPerson = window.masterRoster.find(p => p.id === id);
             if (!window.musterSelectedPerson) return;
@@ -2181,49 +2469,35 @@
             document.getElementById('musterNameSearchInput').value = '';
             document.getElementById('musterSelectedPersonName').textContent = window.musterSelectedPerson.name;
             document.getElementById('musterSelectedPersonCard').classList.remove('hidden');
-
             const existing = window.checkedInRecords.find(c => c.id === window.musterSelectedPerson.id);
             const warningEl = document.getElementById('musterDuplicateWarning');
             if (existing) {
                 document.getElementById('musterDuplicateTimeStr').textContent = existing.timestamp;
                 warningEl.classList.remove('hidden');
-            } else {
-                warningEl.classList.add('hidden');
-            }
+            } else warningEl.classList.add('hidden');
         };
-
         window.clearMusterSelectedPerson = function() {
             window.musterSelectedPerson = null;
             document.getElementById('musterSelectedPersonCard').classList.add('hidden');
             document.getElementById('musterDuplicateWarning').classList.add('hidden');
             document.getElementById('musterNameSearchInput').value = '';
         };
-
         window.submitMusterCheckIn = async function() {
-            if (!window.musterSelectedPerson) { alert('Please select your name / Por favor seleccione su nombre.'); return; }
-            if (!musterHasSignature) { alert('Digital signature is required / Firma requerida.'); return; }
-
+            if (!window.musterSelectedPerson) return alert('Please select your name / Por favor seleccione su nombre.');
+            if (!musterHasSignature) return alert('Digital signature is required / Firma requerida.');
             const signatureImg = getCompressedSignature(musterCanvas);
-            const now = new Date();
-            const timestamp = formatTimestampToMMDDYYYYTime(now);
-
-            const record = { id: window.musterSelectedPerson.id, name: window.musterSelectedPerson.name, timestamp: timestamp, signatureImg: signatureImg };
-
+            const timestamp = formatTimestampToMMDDYYYYTime(new Date());
+            const record = { id: window.musterSelectedPerson.id, name: window.musterSelectedPerson.name, timestamp, signatureImg };
             window.checkedInRecords = window.checkedInRecords.filter(c => c.id !== record.id);
             window.checkedInRecords.push(record);
             window.updateDashboardMetrics();
             window.renderAdminTables();
             await window.dbSaveMusterCheckIn(record);
-
             document.getElementById('musterConfirmName').textContent = window.musterSelectedPerson.name;
             document.getElementById('musterConfirmTime').textContent = timestamp;
             document.getElementById('musterSuccessOverlay').classList.remove('hidden');
-
-            if (window.isWorkerOnlyMode) {
-                stopWorkerListeners();
-            }
+            if (window.isWorkerOnlyMode) stopWorkerListeners();
         };
-
         window.resetMusterCheckInForm = function() {
             document.getElementById('musterSuccessOverlay').classList.add('hidden');
             window.clearMusterSelectedPerson();
@@ -2234,7 +2508,6 @@
             const todayDateStr = getShiftDateStr();
             const signedTodayIds = new Set(window.dailyLogRecords.filter(r => r.dateStr === todayDateStr).map(r => r.personId));
             const outIds = new Set(window.outRecords.map(o => o.id));
-
             const totalExpected = window.masterRoster.filter(p => signedTodayIds.has(p.id) && !outIds.has(p.id)).length;
             const checked = window.checkedInRecords.length;
             const missing = Math.max(0, totalExpected - checked);
@@ -2244,7 +2517,6 @@
             document.getElementById('statCheckedIn').textContent = checked;
             document.getElementById('statMissing').textContent = missing;
             document.getElementById('statPercent').textContent = `${percent}%`;
-
             document.getElementById('badgeMissingCount').textContent = missing;
             document.getElementById('badgeCheckedCount').textContent = checked;
             document.getElementById('badgeOutCount').textContent = window.masterRoster.length - totalExpected;
@@ -2261,22 +2533,14 @@
             subMissing.classList.add('hidden'); subChecked.classList.add('hidden'); subOut.classList.add('hidden');
             btnMissing.className = btnChecked.className = btnOut.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 transition";
 
-            if (subTab === 'missing') {
-                subMissing.classList.remove('hidden');
-                btnMissing.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 text-slate-950 flex items-center gap-2 transition";
-            } else if (subTab === 'checked') {
-                subChecked.classList.remove('hidden');
-                btnChecked.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 text-slate-950 flex items-center gap-2 transition";
-            } else if (subTab === 'out') {
-                subOut.classList.remove('hidden');
-                btnOut.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 text-slate-950 flex items-center gap-2 transition";
-            }
+            if (subTab === 'missing') { subMissing.classList.remove('hidden'); btnMissing.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 text-slate-950 flex items-center gap-2 transition"; }
+            else if (subTab === 'checked') { subChecked.classList.remove('hidden'); btnChecked.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 text-slate-950 flex items-center gap-2 transition"; }
+            else if (subTab === 'out') { subOut.classList.remove('hidden'); btnOut.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 text-slate-950 flex items-center gap-2 transition"; }
         };
 
         window.renderAdminTables = function() {
             const missingBody = document.getElementById('missingTableBody');
             if (!missingBody) return;
-
             const todayDateStr = getShiftDateStr();
             const signedTodayIds = new Set(window.dailyLogRecords.filter(r => r.dateStr === todayDateStr).map(r => r.personId));
             const checkedIds = new Set(window.checkedInRecords.map(c => c.id));
@@ -2288,31 +2552,22 @@
             const checkedSortMode = document.getElementById('checkedSortSelect')?.value || 'name_asc';
 
             const missingList = window.masterRoster.filter(p => signedTodayIds.has(p.id) && !checkedIds.has(p.id) && !outIds.has(p.id) && p.name.toLowerCase().includes(missingSearch));
-
-            if (missingList.length === 0) {
-                missingBody.innerHTML = `<tr><td colspan="3" class="p-6 text-center text-slate-500">No missing personnel.</td></tr>`;
-            } else {
-                missingBody.innerHTML = missingList.map((p, index) => `
+            missingBody.innerHTML = missingList.length === 0
+                ? `<tr><td colspan="3" class="p-6 text-center text-slate-500">No missing personnel.</td></tr>`
+                : missingList.map((p, index) => `
                     <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
                         <td class="p-3.5 text-slate-500 dark:text-slate-400 font-mono">${index + 1}</td>
                         <td class="p-3.5 font-bold text-slate-900 dark:text-white">${escapeHtml(p.name)}</td>
-                        <td class="p-3.5 text-right">
-                            <button onclick="adminManualMusterCheckIn('${p.id}')" class="bg-emerald-600/10 hover:bg-emerald-600 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:text-white px-3 py-1.5 rounded-lg text-xs font-bold transition">Mark Accounted</button>
-                        </td>
+                        <td class="p-3.5 text-right"><button onclick="adminManualMusterCheckIn('${p.id}')" class="bg-emerald-600/10 hover:bg-emerald-600 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:text-white px-3 py-1.5 rounded-lg text-xs font-bold transition">Mark Accounted</button></td>
                     </tr>
                 `).join('');
-            }
 
-            const checkedFiltered = sortRecordsByMode(
-                window.checkedInRecords.filter(c => c.name.toLowerCase().includes(checkedSearch)),
-                checkedSortMode
-            );
+            const checkedFiltered = sortRecordsByMode(window.checkedInRecords.filter(c => c.name.toLowerCase().includes(checkedSearch)), checkedSortMode);
             const checkedBody = document.getElementById('checkedTableBody');
             if (checkedBody) {
-                if (checkedFiltered.length === 0) {
-                    checkedBody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-500">No matching check-ins.</td></tr>`;
-                } else {
-                    checkedBody.innerHTML = checkedFiltered.map((c, index) => `
+                checkedBody.innerHTML = checkedFiltered.length === 0
+                    ? `<tr><td colspan="5" class="p-6 text-center text-slate-500">No matching check-ins.</td></tr>`
+                    : checkedFiltered.map((c, index) => `
                         <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
                             <td class="p-3.5 text-slate-500 dark:text-slate-400 font-mono">${index + 1}</td>
                             <td class="p-3.5 font-bold text-slate-900 dark:text-white">${escapeHtml(c.name)}</td>
@@ -2321,32 +2576,27 @@
                             <td class="p-3.5 text-right"><button onclick="removeCheckInRecord('${c.id}')" class="text-xs text-red-500 hover:text-red-600 bg-red-500/10 p-2 rounded-lg transition">Undo</button></td>
                         </tr>
                     `).join('');
-                }
             }
 
             const outFiltered = window.masterRoster.filter(p => (!signedTodayIds.has(p.id) || outIds.has(p.id)) && p.name.toLowerCase().includes(outSearch));
             const outBody = document.getElementById('outTableBody');
             if (outBody) {
-                if (outFiltered.length === 0) {
-                    outBody.innerHTML = `<tr><td colspan="3" class="p-6 text-center text-slate-500">No personnel marked out or absent today.</td></tr>`;
-                } else {
-                    outBody.innerHTML = outFiltered.map((p, index) => `
+                outBody.innerHTML = outFiltered.length === 0
+                    ? `<tr><td colspan="3" class="p-6 text-center text-slate-500">No personnel marked out or absent today.</td></tr>`
+                    : outFiltered.map((p, index) => `
                         <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
                             <td class="p-3.5 text-slate-500 dark:text-slate-400 font-mono">${index + 1}</td>
                             <td class="p-3.5 font-bold text-slate-900 dark:text-white">${escapeHtml(p.name)} <span class="text-xs text-slate-400 font-normal">(Did not sign-in today)</span></td>
                             <td class="p-3.5 text-right"><button onclick="adminManualMusterCheckIn('${p.id}')" class="bg-emerald-600/10 hover:bg-emerald-600 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:text-white px-3 py-1.5 rounded-lg text-xs font-bold transition">Manual Check-In</button></td>
                         </tr>
                     `).join('');
-                }
             }
         };
 
         window.adminManualMusterCheckIn = async function(id) {
             const p = window.masterRoster.find(x => x.id === id);
             if (!p) return;
-            const now = new Date();
-            const ts = formatTimestampToMMDDYYYYTime(now);
-            const record = { id: p.id, name: p.name, timestamp: ts, signatureImg: '[Admin Verified]' };
+            const record = { id: p.id, name: p.name, timestamp: formatTimestampToMMDDYYYYTime(new Date()), signatureImg: '[Admin Verified]' };
             window.checkedInRecords = window.checkedInRecords.filter(c => c.id !== p.id);
             window.checkedInRecords.push(record);
             window.updateDashboardMetrics();
@@ -2354,14 +2604,13 @@
             await window.dbSaveMusterCheckIn(record);
         };
 
-        window.removeCheckInRecord = async function(id) { 
+        window.removeCheckInRecord = async function(id) {
             if (confirm('Remove check-in entry?')) {
+                const paths = getSitePaths(window.currentProjectId);
                 window.checkedInRecords = window.checkedInRecords.filter(c => c.id !== id);
                 window.updateDashboardMetrics();
                 window.renderAdminTables();
-                if (auth.currentUser) {
-                    await deleteDoc(doc(db, ...MUSTER_CHECKINS_PATH, id)).catch(() => {});
-                }
+                if (auth.currentUser) await deleteDoc(doc(db, ...paths.muster, id)).catch(() => {});
             }
         };
 
@@ -2382,6 +2631,7 @@
             const missingList = sortedRoster.filter(p => !signedIds.has(p.id));
 
             document.getElementById('printTimestamp').textContent = dateStr;
+            document.getElementById('printReportSiteName').textContent = getActiveProjectName();
             document.getElementById('printReportSubtitle').textContent = "Daily Sign-In Module Log";
             document.getElementById('printSummaryMetricsHeader').classList.add('hidden');
 
@@ -2393,79 +2643,42 @@
                 document.getElementById('printReportSectionTitle').textContent = `ALL REGISTERED SITE PERSONNEL (${dateStr})`;
                 document.getElementById('printReportRecordCount').textContent = sortedRoster.length;
                 headerRow.innerHTML = `<th style="width: 28px; text-align: center;">#</th><th style="width: auto;">Full Name</th><th style="text-align: center; width: 140px;">Today's Sign-In Status</th>`;
-
-                tbody.innerHTML = sortedRoster.length === 0 ? `<tr><td colspan="3" style="padding:8px; text-align:center;">No personnel in master roster.</td></tr>` : sortedRoster.map((p, i) => {
-                    const isSigned = signedIds.has(p.id);
-                    return `
-                        <tr>
-                            <td style="text-align: center; font-weight: bold;">${i + 1}</td>
-                            <td style="font-weight: 700;">${escapeHtml(p.name)}</td>
-                            <td style="text-align: center; font-weight: bold; color: ${isSigned ? '#059669' : '#D97706'};">${isSigned ? 'SIGNED IN' : 'NOT SIGNED IN'}</td>
-                        </tr>
-                    `;
-                }).join('');
-
+                tbody.innerHTML = sortedRoster.length === 0 ? `<tr><td colspan="3" style="padding:8px; text-align:center;">No personnel in master roster.</td></tr>` : sortedRoster.map((p, i) => `
+                    <tr><td style="text-align: center; font-weight: bold;">${i + 1}</td><td style="font-weight: 700;">${escapeHtml(p.name)}</td><td style="text-align: center; font-weight: bold; color: ${signedIds.has(p.id) ? '#059669' : '#D97706'};">${signedIds.has(p.id) ? 'SIGNED IN' : 'NOT SIGNED IN'}</td></tr>
+                `).join('');
             } else if (category === 'signed') {
                 document.getElementById('printReportTitle').textContent = "DAILY SIGNED-IN PERSONNEL REPORT";
                 document.getElementById('printReportSectionTitle').textContent = `COMPLETED SIGN-INS FOR ${dateStr}`;
                 document.getElementById('printReportRecordCount').textContent = signedList.length;
                 headerRow.innerHTML = `<th style="width: 28px; text-align: center;">#</th><th style="width: 250px;">Full Name</th><th style="width: 150px;">Exact Timestamp</th><th style="text-align: center;">Signature / Status</th>`;
-
                 tbody.innerHTML = signedList.length === 0 ? `<tr><td colspan="4" style="padding:8px; text-align:center;">No sign-ins recorded for this date.</td></tr>` : signedList.map((r, i) => `
-                    <tr>
-                        <td style="text-align: center; font-weight: bold;">${i + 1}</td>
-                        <td style="font-weight: 700;">${escapeHtml(r.name)}</td>
-                        <td style="font-family: monospace;">${dateStr} ${r.timestamp.includes(' ') ? r.timestamp.split(' ').slice(1).join(' ') : r.timestamp}</td>
-                        <td style="text-align: center;">${formatPrintSignatureCell(r.signatureImg, '[Signed ✓]')}</td>
-                    </tr>
+                    <tr><td style="text-align: center; font-weight: bold;">${i + 1}</td><td style="font-weight: 700;">${escapeHtml(r.name)}</td><td style="font-family: monospace;">${dateStr} ${r.timestamp.includes(' ') ? r.timestamp.split(' ').slice(1).join(' ') : r.timestamp}</td><td style="text-align: center;">${formatPrintSignatureCell(r.signatureImg, '[Signed ✓]')}</td></tr>
                 `).join('');
-
             } else if (category === 'missing') {
                 document.getElementById('printReportTitle').textContent = "DAILY PENDING SIGN-IN REPORT";
                 document.getElementById('printReportSectionTitle').textContent = `PERSONNEL NOT SIGNED IN ON ${dateStr}`;
                 document.getElementById('printReportRecordCount').textContent = missingList.length;
                 headerRow.innerHTML = `<th style="width: 28px; text-align: center;">#</th><th style="width: auto;">Full Name</th><th style="text-align: center; width: 140px;">Status</th>`;
-
                 tbody.innerHTML = missingList.length === 0 ? `<tr><td colspan="3" style="padding:8px; text-align:center;">All personnel signed in for this date!</td></tr>` : missingList.map((p, i) => `
-                    <tr>
-                        <td style="text-align: center; font-weight: bold;">${i + 1}</td>
-                        <td style="font-weight: 700;">${escapeHtml(p.name)}</td>
-                        <td style="text-align: center; font-weight: bold; color: #D97706;">PENDING / FALTANTE</td>
-                    </tr>
+                    <tr><td style="text-align: center; font-weight: bold;">${i + 1}</td><td style="font-weight: 700;">${escapeHtml(p.name)}</td><td style="text-align: center; font-weight: bold; color: #D97706;">PENDING / FALTANTE</td></tr>
                 `).join('');
-
             } else if (category === 'turnout') {
-                const totalCount = sortedRoster.length;
-                const signedCount = signedList.length;
-                const missingCount = missingList.length;
+                const totalCount = sortedRoster.length, signedCount = signedList.length, missingCount = missingList.length;
                 const pct = totalCount > 0 ? Math.round((signedCount / totalCount) * 100) : 0;
-
                 document.getElementById('printReportTitle').textContent = "DAILY TURNOUT SUMMARY REPORT";
                 document.getElementById('printReportSectionTitle').textContent = `DAILY ATTENDANCE LOG (${dateStr})`;
                 document.getElementById('printReportRecordCount').textContent = `${signedCount} of ${totalCount}`;
-                
                 document.getElementById('printTotalStat').textContent = totalCount;
                 document.getElementById('printSignedStat').textContent = signedCount;
                 document.getElementById('printMissingStat').textContent = missingCount;
                 document.getElementById('printPercentStat').textContent = `${pct}%`;
                 document.getElementById('printSummaryMetricsHeader').classList.remove('hidden');
-
                 headerRow.innerHTML = `<th style="width: 28px; text-align: center;">#</th><th style="width: 250px;">Full Name</th><th style="width: 150px;">Timestamp</th><th style="text-align: center;">Status / Signature</th>`;
-
                 tbody.innerHTML = sortedRoster.length === 0 ? `<tr><td colspan="4" style="padding:8px; text-align:center;">No personnel records.</td></tr>` : sortedRoster.map((p, i) => {
                     const record = signedList.find(r => r.personId === p.id);
-                    return `
-                        <tr>
-                            <td style="text-align: center; font-weight: bold;">${i + 1}</td>
-                            <td style="font-weight: 700;">${escapeHtml(p.name)}</td>
-                            <td style="font-family: monospace;">${record ? (dateStr + ' ' + (record.timestamp.includes(' ') ? record.timestamp.split(' ').slice(1).join(' ') : record.timestamp)) : '---'}</td>
-                            <td style="text-align: center;">${record ? formatPrintSignatureCell(record.signatureImg, '[Signed ✓]') : '<span style="font-weight: bold; color: #DC2626;">[Not Signed In]</span>'}</td>
-                        </tr>
-                    `;
+                    return `<tr><td style="text-align: center; font-weight: bold;">${i + 1}</td><td style="font-weight: 700;">${escapeHtml(p.name)}</td><td style="font-family: monospace;">${record ? (dateStr + ' ' + (record.timestamp.includes(' ') ? record.timestamp.split(' ').slice(1).join(' ') : record.timestamp)) : '---'}</td><td style="text-align: center;">${record ? formatPrintSignatureCell(record.signatureImg, '[Signed ✓]') : '<span style="font-weight: bold; color: #DC2626;">[Not Signed In]</span>'}</td></tr>`;
                 }).join('');
             }
-
-            // Synchronous call preserves mobile tap gesture so print dialog opens immediately
             window.print();
         };
 
@@ -2475,13 +2688,12 @@
             const signedTodayIds = new Set(window.dailyLogRecords.filter(r => r.dateStr === todayDateStr).map(r => r.personId));
             const outIds = new Set(window.outRecords.map(o => o.id));
             const checkedSet = new Set(window.checkedInRecords.map(c => c.id));
-
-            const sortedRoster = window.masterRoster;
-            const expectedList = sortedRoster.filter(p => signedTodayIds.has(p.id) && !outIds.has(p.id));
+            const expectedList = window.masterRoster.filter(p => signedTodayIds.has(p.id) && !outIds.has(p.id));
             const checkedList = sortRosterAlphabetically([...window.checkedInRecords]);
             const missingList = expectedList.filter(p => !checkedSet.has(p.id));
 
             document.getElementById('printTimestamp').textContent = dateStr;
+            document.getElementById('printReportSiteName').textContent = getActiveProjectName();
             document.getElementById('printReportSubtitle').textContent = "Emergency Muster Assembly Station Log";
             document.getElementById('printSummaryMetricsHeader').classList.add('hidden');
 
@@ -2493,96 +2705,60 @@
                 document.getElementById('printReportSectionTitle').textContent = `EXPECTED ON-SITE WORKFORCE (${dateStr})`;
                 document.getElementById('printReportRecordCount').textContent = expectedList.length;
                 headerRow.innerHTML = `<th style="width: 28px; text-align: center;">#</th><th style="width: 300px;">Full Name</th><th style="width: 150px;">Daily Sign-In Time</th><th style="text-align: center;">Muster Status</th>`;
-
                 tbody.innerHTML = expectedList.length === 0 ? `<tr><td colspan="4" style="padding:8px; text-align:center;">No personnel expected on-site today.</td></tr>` : expectedList.map((p, i) => {
                     const isChecked = checkedSet.has(p.id);
                     const dailyLog = window.dailyLogRecords.find(r => r.personId === p.id && r.dateStr === todayDateStr);
                     const logTime = dailyLog ? (dateStr + ' ' + (dailyLog.timestamp.includes(' ') ? dailyLog.timestamp.split(' ').slice(1).join(' ') : dailyLog.timestamp)) : 'Signed Today';
-                    return `
-                        <tr>
-                            <td style="text-align: center; font-weight: bold;">${i + 1}</td>
-                            <td style="font-weight: 700;">${escapeHtml(p.name)}</td>
-                            <td style="font-family: monospace;">${logTime}</td>
-                            <td style="text-align: center; font-weight: bold; color: ${isChecked ? '#059669' : '#DC2626'};">${isChecked ? 'ACCOUNTED FOR' : 'MISSING'}</td>
-                        </tr>
-                    `;
+                    return `<tr><td style="text-align: center; font-weight: bold;">${i + 1}</td><td style="font-weight: 700;">${escapeHtml(p.name)}</td><td style="font-family: monospace;">${logTime}</td><td style="text-align: center; font-weight: bold; color: ${isChecked ? '#059669' : '#DC2626'};">${isChecked ? 'ACCOUNTED FOR' : 'MISSING'}</td></tr>`;
                 }).join('');
-
             } else if (category === 'checked') {
                 document.getElementById('printReportTitle').textContent = "EMERGENCY MUSTER ACCOUNTED PERSONNEL REPORT";
                 document.getElementById('printReportSectionTitle').textContent = `ACCOUNTED FOR AT MUSTER POINT (${dateStr})`;
                 document.getElementById('printReportRecordCount').textContent = checkedList.length;
                 headerRow.innerHTML = `<th style="width: 28px; text-align: center;">#</th><th style="width: 250px;">Full Name</th><th style="width: 150px;">Muster Check-In Time</th><th style="text-align: center;">Signature / Status</th>`;
-
                 tbody.innerHTML = checkedList.length === 0 ? `<tr><td colspan="4" style="padding:8px; text-align:center;">No personnel checked in to muster station yet.</td></tr>` : checkedList.map((c, i) => `
-                    <tr>
-                        <td style="text-align: center; font-weight: bold;">${i + 1}</td>
-                        <td style="font-weight: 700;">${escapeHtml(c.name)}</td>
-                        <td style="font-family: monospace;">${dateStr} ${c.timestamp.includes(' ') ? c.timestamp.split(' ').slice(1).join(' ') : c.timestamp}</td>
-                        <td style="text-align: center;">${formatPrintSignatureCell(c.signatureImg, '[Accounted ✓]', true)}</td>
-                    </tr>
+                    <tr><td style="text-align: center; font-weight: bold;">${i + 1}</td><td style="font-weight: 700;">${escapeHtml(c.name)}</td><td style="font-family: monospace;">${dateStr} ${c.timestamp.includes(' ') ? c.timestamp.split(' ').slice(1).join(' ') : c.timestamp}</td><td style="text-align: center;">${formatPrintSignatureCell(c.signatureImg, '[Accounted ✓]', true)}</td></tr>
                 `).join('');
-
             } else if (category === 'missing') {
                 document.getElementById('printReportTitle').textContent = "CRITICAL EMERGENCY MISSING PERSONNEL REPORT";
                 document.getElementById('printReportSectionTitle').textContent = `MISSING / UNACCOUNTED PERSONNEL (${dateStr})`;
                 document.getElementById('printReportRecordCount').textContent = missingList.length;
                 headerRow.innerHTML = `<th style="width: 28px; text-align: center;">#</th><th style="width: auto;">Full Name</th><th style="text-align: center; width: 140px;">Critical Status</th>`;
-
                 tbody.innerHTML = missingList.length === 0 ? `<tr><td colspan="3" style="padding:8px; text-align:center;">100% ACCOUNTED FOR! ALL EXPECTED PERSONNEL ARE SAFE.</td></tr>` : missingList.map((p, i) => `
-                    <tr>
-                        <td style="text-align: center; font-weight: bold;">${i + 1}</td>
-                        <td style="font-weight: 700; color: #DC2626;">${escapeHtml(p.name)}</td>
-                        <td style="text-align: center; font-weight: bold; color: #DC2626;">UNACCOUNTED FOR / FALTANTE</td>
-                    </tr>
+                    <tr><td style="text-align: center; font-weight: bold;">${i + 1}</td><td style="font-weight: 700; color: #DC2626;">${escapeHtml(p.name)}</td><td style="text-align: center; font-weight: bold; color: #DC2626;">UNACCOUNTED FOR / FALTANTE</td></tr>
                 `).join('');
-
             } else if (category === 'turnout') {
-                const totalCount = expectedList.length;
-                const checkedCount = checkedList.length;
-                const missingCount = missingList.length;
+                const totalCount = expectedList.length, checkedCount = checkedList.length, missingCount = missingList.length;
                 const pct = totalCount > 0 ? Math.round((checkedCount / totalCount) * 100) : 0;
-
                 document.getElementById('printReportTitle').textContent = "EMERGENCY MUSTER LIVE SUMMARY REPORT";
                 document.getElementById('printReportSectionTitle').textContent = `MUSTER ACCOUNTABILITY LOG (${dateStr})`;
                 document.getElementById('printReportRecordCount').textContent = `${checkedCount} of ${totalCount}`;
-                
                 document.getElementById('printTotalStat').textContent = totalCount;
                 document.getElementById('printSignedStat').textContent = checkedCount;
                 document.getElementById('printMissingStat').textContent = missingCount;
                 document.getElementById('printPercentStat').textContent = `${pct}%`;
                 document.getElementById('printSummaryMetricsHeader').classList.remove('hidden');
-
                 headerRow.innerHTML = `<th style="width: 28px; text-align: center;">#</th><th style="width: 250px;">Full Name</th><th style="width: 150px;">Check-In Time</th><th style="text-align: center;">Signature / Status</th>`;
-
                 tbody.innerHTML = expectedList.length === 0 ? `<tr><td colspan="4" style="padding:8px; text-align:center;">No expected personnel.</td></tr>` : expectedList.map((p, i) => {
                     const record = checkedList.find(c => c.id === p.id);
                     const recTime = record ? (dateStr + ' ' + (record.timestamp.includes(' ') ? record.timestamp.split(' ').slice(1).join(' ') : record.timestamp)) : '---';
-                    return `
-                        <tr>
-                            <td style="text-align: center; font-weight: bold;">${i + 1}</td>
-                            <td style="font-weight: 700;">${escapeHtml(p.name)}</td>
-                            <td style="font-family: monospace;">${recTime}</td>
-                            <td style="text-align: center;">${record ? formatPrintSignatureCell(record.signatureImg, '[ACCOUNTED FOR]', true) : '<span style="font-weight: bold; color: #DC2626;">[MISSING]</span>'}</td>
-                        </tr>
-                    `;
+                    return `<tr><td style="text-align: center; font-weight: bold;">${i + 1}</td><td style="font-weight: 700;">${escapeHtml(p.name)}</td><td style="font-family: monospace;">${recTime}</td><td style="text-align: center;">${record ? formatPrintSignatureCell(record.signatureImg, '[ACCOUNTED FOR]', true) : '<span style="font-weight: bold; color: #DC2626;">[MISSING]</span>'}</td></tr>`;
                 }).join('');
             }
-
-            // Synchronous call preserves mobile tap gesture so print dialog opens immediately
             window.print();
         };
 
         window.confirmResetMusterSession = async function() {
-            if (!window.currentUserAccount?.permissions?.musterReset) return alert('No permission to reset muster sessions.');
-            if (confirm('RESET LIVE MUSTER SESSION?\n\nThis will clear emergency check-in records from database while keeping master roster intact.')) {
+            if (window.currentUserAccount?.email !== MAIN_ADMIN_EMAIL && !window.currentUserAccount?.permissions?.musterReset) return alert('No permission to reset muster sessions.');
+            if (confirm(`RESET LIVE MUSTER SESSION for ${getActiveProjectName()}?\n\nThis will clear emergency check-in records for this site while keeping the master roster intact.`)) {
+                const paths = getSitePaths(window.currentProjectId);
                 window.checkedInRecords = [];
                 window.updateDashboardMetrics();
                 window.renderAdminTables();
                 if (auth.currentUser) {
-                    const snapshot = await getDocs(collection(db, ...MUSTER_CHECKINS_PATH));
+                    const snapshot = await getDocs(collection(db, ...paths.muster));
                     snapshot.forEach(async (docRef) => {
-                        await deleteDoc(doc(db, ...MUSTER_CHECKINS_PATH, docRef.id));
+                        await deleteDoc(doc(db, ...paths.muster, docRef.id));
                     });
                 }
             }
